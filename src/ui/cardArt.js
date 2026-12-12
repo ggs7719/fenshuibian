@@ -1,5 +1,23 @@
 import { renderInkSvgArt } from './inkSvgArt.js';
 
+const PAINTED_IDS = new Set([
+  'canal_apprentice',
+  'purifier_acolyte',
+  'divert_chant',
+  'clear_spring',
+  'water_curtain',
+  'flowing_swordsman',
+  'counterflow_angler',
+  'levee_mason',
+  'curtain_guard',
+  'reservoir_turtle',
+  'canal_child',
+  'heart_of_drought',
+  'counterflow_boat',
+  'traveling_doctor',
+  '../boss_luosandao'
+]);
+
 /**
  * Renders the rarity gem emblem placed on the top border of a card.
  * Starter and common share the same classic ink emblem.
@@ -15,11 +33,18 @@ export function renderRarityGemHtml(rarity) {
 }
 
 /**
- * Renders card or unit artwork from painted ink-wash .jpg files.
- * Falls back to an inline ink-wash SVG scene only if the image fails to load.
+ * Renders card or unit artwork from painted ink-wash .jpg files when present,
+ * or directly renders bespoke ink-wash SVG scenes without triggering 404 requests.
  */
 export function renderCardArtHtml(card) {
   const id = card.id;
+  if (!PAINTED_IDS.has(id)) {
+    return `
+      <div class="card-art-box faction-${card.faction || 'neutral'}">
+        ${renderInkSvgArt(id, card.name)}
+      </div>
+    `;
+  }
   const imgPath = id.startsWith('../')
     ? `./assets/${id.slice(3)}.jpg`
     : `./assets/cards/${id}.jpg`;
