@@ -8,19 +8,18 @@ export function initStageScaling(stageEl) {
     const h = (vv ? vv.height : window.innerHeight) || BASE_H;
 
     const isPortrait = h > w && w <= 900;
+    const isMobileLandscape = !isPortrait && w > h && h <= 560;
     let stageW = BASE_W;
     let stageH = BASE_H;
 
+    stageEl.classList.toggle('stage-portrait', isPortrait);
+    stageEl.classList.toggle('stage-mobile-landscape', isMobileLandscape);
+
     if (isPortrait) {
-      stageEl.classList.add('stage-portrait');
-      stageW = 720;
-      stageH = Math.max(960, Math.min(1700, Math.round(stageW * (h / w))));
-    } else {
-      stageEl.classList.remove('stage-portrait');
-      const isMobileLandscape = w > h && h <= 560;
-      if (isMobileLandscape) {
-        stageW = Math.max(BASE_W, Math.min(1680, Math.round(BASE_H * (w / h))));
-      }
+      stageW = 600;
+      stageH = Math.max(820, Math.min(1450, Math.round(stageW * (h / w))));
+    } else if (isMobileLandscape) {
+      stageW = Math.max(BASE_W, Math.min(1680, Math.round(BASE_H * (w / h))));
     }
 
     stageEl.style.width = `${stageW}px`;

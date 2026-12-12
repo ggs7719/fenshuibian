@@ -1076,8 +1076,10 @@ body {
 
 .codex-grid { padding-top: 10px; }
 .codex-card { height: 205px; padding: 12px 8px 8px; }
-.hand-row .card .card-art-box { height: 46px; border: 1.5px solid #8c7b62; }
+.hand-row .card .card-top { flex-shrink: 0; }
+.hand-row .card .card-art-box { height: 46px; border: 1.5px solid #8c7b62; flex-shrink: 0; }
 .hand-row .card .card-name {
+  flex-shrink: 0;
   font-size: 13px;
   line-height: 1.2;
   background: rgba(44, 39, 33, 0.08);
@@ -1102,7 +1104,7 @@ body {
   text-align: center;
   overflow: visible;
 }
-.hand-row .card .card-stats { font-size: 11px; text-align: center; }
+.hand-row .card .card-stats { font-size: 11px; text-align: center; flex-shrink: 0; }
 
 .card.unaffordable { opacity: 0.5; cursor: not-allowed; }
 .card-top { display: flex; justify-content: space-between; align-items: center; font-size: 11px; }
@@ -1588,10 +1590,68 @@ body {
   border-bottom: 1px dashed #d8cebc;
 }
 
-/* Mobile Portrait Responsive Layout (#stage.stage-portrait, 720px base width) */
+/* Mobile Portrait Responsive Layout (#stage.stage-portrait, 600px base width) */
+#stage {
+  --ink-halo:
+    -1px -1px 0 rgba(255, 252, 244, 0.94),
+    1px -1px 0 rgba(255, 252, 244, 0.94),
+    -1px 1px 0 rgba(255, 252, 244, 0.94),
+    1px 1px 0 rgba(255, 252, 244, 0.94),
+    0 0 6px rgba(255, 246, 214, 0.9);
+  --light-outline:
+    -1px -1px 0 rgba(18, 15, 12, 0.9),
+    1px -1px 0 rgba(18, 15, 12, 0.9),
+    -1px 1px 0 rgba(18, 15, 12, 0.9),
+    1px 1px 0 rgba(18, 15, 12, 0.9),
+    0 0 5px rgba(255, 244, 210, 0.4);
+}
+
+/* Text highlight + outline for maximum legibility over ink-wash & parchment */
+.home-title,
+.home-subtitle,
+.home-version,
+.profile-chip,
+.faction-card h3,
+.faction-card p,
+.map-header,
+.codex-header,
+.entity-name,
+.hp-bar,
+.water-pool,
+.hint-small,
+.water-legend-mini,
+.lane-name,
+.water-meter,
+.card-name,
+.card-text,
+.card-stats,
+.status-msg,
+.pile-box,
+.event-desc,
+.summary-panel,
+.modal h2,
+.modal h3,
+.modal p {
+  text-shadow: var(--ink-halo);
+}
+
+.btn-primary,
+.btn-accent,
+.turn-info,
+.intent-badge,
+.polluted-tag,
+.free-divert-tag,
+.card-cost,
+.end-turn-btn.highlight-end,
+.map-node-label,
+.boss-rage-hint {
+  text-shadow: var(--light-outline);
+}
+
 #stage.stage-portrait .screen-root {
-  padding: 18px 18px;
+  padding: 14px 14px;
   overflow-y: auto;
+  font-size: 16px;
 }
 
 #stage.stage-portrait .home-top-utils {
@@ -1599,21 +1659,47 @@ body {
   gap: 8px;
 }
 
+#stage.stage-portrait .home-version,
+#stage.stage-portrait .profile-chip,
+#stage.stage-portrait .home-subtitle {
+  font-size: 14px;
+}
+
+#stage.stage-portrait .btn {
+  font-size: 16px;
+  padding: 9px 14px;
+}
+
+#stage.stage-portrait .btn-sm {
+  font-size: 14px;
+  padding: 6px 10px;
+}
+
 #stage.stage-portrait .faction-row {
-  gap: 10px;
+  gap: 8px;
   width: 100%;
 }
 
 #stage.stage-portrait .faction-card {
   flex: 1;
   min-width: 0;
-  padding: 12px 8px;
+  padding: 10px 6px;
+  font-size: 14px;
+}
+
+#stage.stage-portrait .faction-card h3 {
+  font-size: 17px;
+}
+
+#stage.stage-portrait .faction-portrait {
+  width: 68px;
+  height: 68px;
 }
 
 #stage.stage-portrait .home-buttons {
   flex-wrap: wrap;
   justify-content: center;
-  gap: 10px;
+  gap: 8px;
 }
 
 #stage.stage-portrait .codex-grid {
@@ -1621,13 +1707,13 @@ body {
 }
 
 #stage.stage-portrait .modal-wide {
-  width: 92%;
-  max-height: 82%;
+  width: 94%;
+  max-height: 84%;
 }
 
 #stage.stage-portrait .event-scroll,
 #stage.stage-portrait .rest-scroll {
-  width: 94%;
+  width: 95%;
 }
 
 #stage.stage-portrait .summary-deck-grid {
@@ -1635,23 +1721,27 @@ body {
 }
 
 #stage.stage-portrait .battle-root {
-  padding: 8px 10px;
-  gap: 8px;
+  padding: 6px 8px;
+  gap: 6px;
 }
 
 #stage.stage-portrait .top-bar {
   height: auto;
-  min-height: 38px;
+  min-height: 40px;
   flex-wrap: wrap;
   padding: 6px 8px;
   gap: 6px;
 }
 
+#stage.stage-portrait .title { font-size: 18px; }
+#stage.stage-portrait .turn-info { font-size: 14px; padding: 3px 10px; }
+#stage.stage-portrait .status-msg { font-size: 14px; white-space: nowrap; flex: 1 1 100%; order: 10; }
+
 #stage.stage-portrait .arena {
   display: grid;
   grid-template-columns: 1fr 1fr;
   grid-template-rows: auto 1fr;
-  gap: 8px;
+  gap: 6px;
 }
 
 #stage.stage-portrait .hero-panel {
@@ -1662,8 +1752,8 @@ body {
   flex-wrap: wrap;
   align-items: center;
   justify-content: flex-start;
-  gap: 6px 10px;
-  padding: 8px;
+  gap: 4px 8px;
+  padding: 6px 8px;
 }
 
 #stage.stage-portrait .core-panel {
@@ -1674,20 +1764,25 @@ body {
   flex-wrap: wrap;
   align-items: center;
   justify-content: flex-start;
-  gap: 6px 10px;
-  padding: 8px;
+  gap: 4px 8px;
+  padding: 6px 8px;
 }
 
 #stage.stage-portrait .hero-portrait,
 #stage.stage-portrait .boss-portrait {
-  width: 64px;
-  height: 64px;
+  width: 54px;
+  height: 54px;
   margin: 0;
 }
 
+#stage.stage-portrait .entity-name { font-size: 18px; }
+#stage.stage-portrait .hp-bar,
+#stage.stage-portrait .water-pool { font-size: 15px; padding: 5px 7px; }
+#stage.stage-portrait .water-pool span { font-size: 20px; }
+#stage.stage-portrait .hint-small,
 #stage.stage-portrait .water-legend-mini {
   width: 100%;
-  font-size: 11px;
+  font-size: 13px;
 }
 
 #stage.stage-portrait .lanes-container {
@@ -1696,19 +1791,60 @@ body {
 }
 
 #stage.stage-portrait .lane-controls {
-  width: 132px;
+  width: 112px;
 }
 
+#stage.stage-portrait .lane-name { font-size: 17px; }
+#stage.stage-portrait .water-meter { font-size: 13px; }
+#stage.stage-portrait .unit .card-name { font-size: 13px; }
+#stage.stage-portrait .unit .card-stats { font-size: 13px; }
+#stage.stage-portrait .slot-empty-text { font-size: 13px; }
+
 #stage.stage-portrait .bottom-bar {
-  height: 196px;
-  gap: 6px;
-  padding: 6px;
+  height: 214px;
+  gap: 5px;
+  padding: 5px;
 }
 
 #stage.stage-portrait .pile-box {
-  width: 58px;
-  font-size: 12px;
+  width: 52px;
+  height: 194px;
+  font-size: 13px;
 }
+
+#stage.stage-portrait .hand-row .card {
+  width: 148px;
+  height: 194px;
+  padding: 5px 6px;
+}
+#stage.stage-portrait .hand-row .card .card-art-box { height: 38px; }
+#stage.stage-portrait .hand-row .card .card-name { font-size: 14px; }
+#stage.stage-portrait .hand-row .card .card-text { font-size: 12px; line-height: 1.2; padding: 2px 4px; }
+#stage.stage-portrait .hand-row .card .card-stats { font-size: 12px; }
+
+/* Mobile Landscape Font Boost (#stage.stage-mobile-landscape) */
+#stage.stage-mobile-landscape .btn { font-size: 16px; }
+#stage.stage-mobile-landscape .btn-sm { font-size: 14px; }
+#stage.stage-mobile-landscape .home-version,
+#stage.stage-mobile-landscape .profile-chip,
+#stage.stage-mobile-landscape .home-subtitle { font-size: 14px; }
+#stage.stage-mobile-landscape .faction-card { font-size: 14px; }
+#stage.stage-mobile-landscape .status-msg,
+#stage.stage-mobile-landscape .turn-info { font-size: 15px; }
+#stage.stage-mobile-landscape .side-panel { padding: 6px 8px; gap: 4px; overflow-y: auto; }
+#stage.stage-mobile-landscape .hp-bar,
+#stage.stage-mobile-landscape .water-pool { font-size: 14px; padding: 4px 6px; }
+#stage.stage-mobile-landscape .hint-small { font-size: 12px; line-height: 1.2; }
+#stage.stage-mobile-landscape .water-legend-mini { font-size: 11px; line-height: 1.25; padding: 3px 5px; }
+#stage.stage-mobile-landscape .lane-name { font-size: 17px; }
+#stage.stage-mobile-landscape .bottom-bar { height: 206px; }
+#stage.stage-mobile-landscape .pile-box { height: 186px; }
+#stage.stage-mobile-landscape .hand-row .card { height: 186px; padding: 5px 6px; }
+#stage.stage-mobile-landscape .hand-row .card .card-art-box { height: 38px; }
+#stage.stage-mobile-landscape .hand-row .card .card-name { font-size: 14px; }
+#stage.stage-mobile-landscape .hand-row .card .card-text { font-size: 12px; line-height: 1.2; padding: 2px 4px; }
+#stage.stage-mobile-landscape .hand-row .card .card-stats { font-size: 12px; }
+
 
 
 
