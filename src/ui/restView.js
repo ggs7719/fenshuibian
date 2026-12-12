@@ -1,4 +1,7 @@
 import { restHeal, upgradeDeckCard } from '../engine/index.js';
+import { getStageAmbientHtml } from './ambientLayer.js';
+import { soundManager } from './audio.js';
+import { renderInkSvgArt } from './inkSvgArt.js';
 
 export function mountRestView(stageEl, runState, cardCatalog, onDone) {
   let mode = 'choose'; // 'choose' | 'upgrade' | 'done'
@@ -11,8 +14,11 @@ export function mountRestView(stageEl, runState, cardCatalog, onDone) {
   function render() {
     stageEl.innerHTML = `
       <div class="screen-root placeholder-root">
+        ${getStageAmbientHtml()}
         <div class="reward-scroll rest-scroll">
-          <h2>修渠（休息點）</h2>
+          <div class="rest-header-badge">渠畔營地</div>
+          <h2>修渠整頓</h2>
+          <div class="scene-banner">${renderInkSvgArt('rest_canal', '修渠')}</div>
           <p>沈清目前生命：<strong>${runState.heroHp} / ${runState.heroMaxHp}</strong></p>
 
           ${
@@ -20,10 +26,10 @@ export function mountRestView(stageEl, runState, cardCatalog, onDone) {
               ? `
             <div class="event-options">
               <button class="btn event-opt-btn" id="btn-rest-heal">
-                修渠回復：回復 ${totalHeal} 點生命${hasLeveeMap ? '（含堤防圖 +3）' : ''}
+                💧 修渠回復：回復 ${totalHeal} 點生命${hasLeveeMap ? '（含堤防圖 +3）' : ''}
               </button>
               <button class="btn event-opt-btn" id="btn-rest-upgrade">
-                整修器械：升級牌組中 1 張卡牌
+                🔨 整修器械：升級牌組中 1 張卡牌
               </button>
             </div>
           `
@@ -58,6 +64,7 @@ export function mountRestView(stageEl, runState, cardCatalog, onDone) {
     `;
 
     stageEl.querySelector('#btn-rest-heal')?.addEventListener('click', () => {
+      soundManager.playCleanse();
       const actual = restHeal(runState);
       resultMsg = `修渠完成，回復了 ${actual} 點生命。`;
       mode = 'done';
@@ -65,12 +72,14 @@ export function mountRestView(stageEl, runState, cardCatalog, onDone) {
     });
 
     stageEl.querySelector('#btn-rest-upgrade')?.addEventListener('click', () => {
+      soundManager.playPaper();
       mode = 'upgrade';
       render();
     });
 
     stageEl.querySelectorAll('[data-upgrade-idx]').forEach((btn) => {
       btn.addEventListener('click', () => {
+        soundManager.playWater();
         const idx = Number(btn.dataset.upgradeIdx);
         upgradeDeckCard(runState, idx);
         const def = cardCatalog.find((c) => c.id === runState.deck[idx].id);

@@ -212,6 +212,55 @@ const INK_SCENES = {
     <circle cx="62" cy="16" r="6" fill="#a8322d"/>
     <path d="M50,40 L58,22 L68,22 L74,40 Z" fill="#231f1b"/>
     <path d="M74,18 L92,28" stroke="#a8322d" stroke-width="3"/>
+  `,
+
+  // Core & Scene Illustrations
+  enemy_sluice_gate: `
+    <rect x="20" y="6" width="14" height="44" fill="#3a352f" stroke="#1e1b18" stroke-width="2"/>
+    <rect x="86" y="6" width="14" height="44" fill="#3a352f" stroke="#1e1b18" stroke-width="2"/>
+    <rect x="34" y="14" width="52" height="28" fill="#5a452c" stroke="#231f1b" stroke-width="2"/>
+    <line x1="46" y1="14" x2="46" y2="42" stroke="#231f1b" stroke-width="2"/>
+    <line x1="60" y1="14" x2="60" y2="42" stroke="#231f1b" stroke-width="2"/>
+    <line x1="74" y1="14" x2="74" y2="42" stroke="#231f1b" stroke-width="2"/>
+    <line x1="34" y1="10" x2="86" y2="10" stroke="#a8322d" stroke-width="3"/>
+    <path d="M0,46 Q30,38 60,46 T120,44 L120,56 L0,56 Z" fill="#2b6e7d" opacity="0.65"/>
+  `,
+  rest_canal: `
+    <path d="M0,46 Q60,38 120,46 L120,56 L0,56 Z" fill="#2b6e7d" opacity="0.5"/>
+    <path d="M22,44 L36,22 L50,44 Z" fill="#6b563c" stroke="#231f1b" stroke-width="1.5"/>
+    <circle cx="82" cy="36" r="10" fill="none" stroke="#c6922c" stroke-width="2.5"/>
+    <path d="M78,42 Q82,30 86,42 Z" fill="#a8322d" opacity="0.85"/>
+    <line x1="66" y1="18" x2="66" y2="46" stroke="#4a3723" stroke-width="2"/>
+    <circle cx="66" cy="16" r="4" fill="#2b6e7d"/>
+  `,
+  dry_well: `
+    <path d="M0,46 L120,46 L120,56 L0,56 Z" fill="#8b7355" opacity="0.4"/>
+    <ellipse cx="60" cy="38" rx="22" ry="8" fill="#231f1b"/>
+    <rect x="38" y="34" width="44" height="14" fill="#6b563c" stroke="#231f1b" stroke-width="1.5"/>
+    <line x1="42" y1="14" x2="42" y2="38" stroke="#4a3723" stroke-width="2"/>
+    <line x1="78" y1="14" x2="78" y2="38" stroke="#4a3723" stroke-width="2"/>
+    <path d="M36,16 L60,6 L84,16 Z" fill="#3a352f"/>
+    <circle cx="60" cy="34" r="3" fill="#2b6e7d"/>
+  `,
+  merchant_cart: `
+    <path d="M0,48 Q60,42 120,48 L120,56 L0,56 Z" fill="#2b6e7d" opacity="0.35"/>
+    <rect x="30" y="18" width="52" height="22" rx="3" fill="#8c6d2f" stroke="#231f1b" stroke-width="2"/>
+    <circle cx="42" cy="44" r="7" fill="none" stroke="#231f1b" stroke-width="3"/>
+    <circle cx="72" cy="44" r="7" fill="none" stroke="#231f1b" stroke-width="3"/>
+    <rect x="44" y="10" width="24" height="8" fill="#c6922c"/>
+    <line x1="82" y1="30" x2="104" y2="26" stroke="#4a3723" stroke-width="2.5"/>
+  `,
+  drifting_crate: `
+    <path d="M0,36 Q30,28 60,36 T120,34 L120,56 L0,56 Z" fill="#2b6e7d" opacity="0.55"/>
+    <rect x="44" y="24" width="32" height="20" fill="#7a6342" stroke="#231f1b" stroke-width="2" transform="rotate(-6 60 34)"/>
+    <line x1="44" y1="32" x2="76" y2="30" stroke="#c6922c" stroke-width="2"/>
+  `,
+  old_keeper: `
+    <circle cx="60" cy="18" r="6" fill="#231f1b"/>
+    <path d="M55,24 Q60,32 65,24" stroke="#f8f3e8" stroke-width="3" fill="none"/>
+    <path d="M46,48 L53,25 L67,25 L74,48 Z" fill="#3a4a4e"/>
+    <line x1="78" y1="14" x2="82" y2="50" stroke="#5a452c" stroke-width="2.5"/>
+    <rect x="76" y="44" width="10" height="7" fill="#4a453d"/>
   `
 };
 

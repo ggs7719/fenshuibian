@@ -448,7 +448,7 @@ export function mountBattleView(stageEl, initialState, onBattleEnd, onStateChang
                   l.enemySlots.upstream?.enemyId === 'luo_sandao'
               )
                 ? '<img class="hero-portrait boss-portrait" src="./assets/boss_luosandao.jpg" alt="羅三刀" />'
-                : ''
+                : `<div class="core-art-wrap">${renderCardArtHtml({ id: 'enemy_sluice_gate', name: '敵方水閘', faction: 'pirate' })}</div>`
             }
             <div class="entity-name">${state.enemyCore.name}</div>
             <div class="hp-bar enemy-hp">生命：${state.enemyCore.hp} / ${state.enemyCore.maxHp}</div>
@@ -498,7 +498,6 @@ export function mountBattleView(stageEl, initialState, onBattleEnd, onStateChang
                     title="${kwTip ? `${kwTip}｜` : ''}右鍵查看詳細說明"
                     ${!affordable ? 'disabled' : ''}
                   >
-                    ${renderRarityGemHtml(card.rarity)}
                     <div class="card-top">
                       <span class="card-cost ${baseCost > card.cost ? 'cost-increased' : hasDiscount ? 'cost-discounted' : ''}">
                         ${hasDiscount ? `${minCost}~${baseCost}水` : `${baseCost}水`}

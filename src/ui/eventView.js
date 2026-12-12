@@ -1,4 +1,7 @@
 import { resolveEventOption } from '../engine/index.js';
+import { getStageAmbientHtml } from './ambientLayer.js';
+import { soundManager } from './audio.js';
+import { renderInkSvgArt } from './inkSvgArt.js';
 
 export function mountEventView(
   stageEl,
@@ -12,11 +15,13 @@ export function mountEventView(
   function render() {
     stageEl.innerHTML = `
       <div class="screen-root placeholder-root">
+        ${getStageAmbientHtml()}
         <div class="reward-scroll event-scroll">
-          <div class="event-tag">隨機事件</div>
+          <div class="rest-header-badge">臨汴奇遇</div>
           <h2>${eventDef.title}</h2>
+          <div class="scene-banner">${renderInkSvgArt(eventDef.id, eventDef.title)}</div>
           <p class="event-desc">${eventDef.description}</p>
-          <div class="event-status">目前生命：${runState.heroHp}/${runState.heroMaxHp} ｜ 水票：${runState.tickets}</div>
+          <div class="event-status">目前生命：<strong>${runState.heroHp}/${runState.heroMaxHp}</strong> ｜ 水票：<strong>${runState.tickets}</strong></div>
 
           ${
             resultMsg === null
@@ -36,7 +41,7 @@ export function mountEventView(
           `
               : `
             <div class="event-result">${resultMsg}</div>
-            <button class="btn primary" id="btn-event-continue">${heroDied ? '返回主畫面' : '繼續前進'}</button>
+            <button class="btn primary" id="btn-event-continue">${heroDied ? '前往結算' : '繼續前進'}</button>
           `
           }
         </div>
@@ -45,6 +50,7 @@ export function mountEventView(
 
     stageEl.querySelectorAll('[data-opt-id]').forEach((btn) => {
       btn.addEventListener('click', () => {
+        soundManager.playPaper();
         const res = resolveEventOption(runState, eventDef.id, btn.dataset.optId, {
           cardCatalog,
           unlockProgress
