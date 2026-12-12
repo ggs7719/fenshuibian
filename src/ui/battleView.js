@@ -382,6 +382,12 @@ export function mountBattleView(stageEl, initialState, onBattleEnd, onStateChang
               淨渠 (${heroSkillCost}水)${state.hero.skillUsedThisTurn ? ' [已用]' : ''}
             </button>
             <div class="hint-small">淨化一條水道並回復該渠我方單位 1 血</div>
+            <div class="water-legend-mini">
+              <div><strong>0 乾涸</strong>：敵攻 +1</div>
+              <div><strong>1 涓流</strong>：敵攻後回 1</div>
+              <div><strong>2 暢流</strong>：攻+1・單位費-1</div>
+              <div><strong>3 洪流</strong>：打3(核2)降回1</div>
+            </div>
           </aside>
 
           <main class="lanes-container">
@@ -444,6 +450,16 @@ export function mountBattleView(stageEl, initialState, onBattleEnd, onStateChang
             }
             <div class="entity-name">${state.enemyCore.name}</div>
             <div class="hp-bar enemy-hp">生命：${state.enemyCore.hp} / ${state.enemyCore.maxHp}</div>
+            <div class="hint-small">擊破水閘即獲勝；空渠時可直接攻擊水閘。</div>
+            ${
+              Object.values(state.lanes).some(
+                (l) =>
+                  l.enemySlots.downstream?.enemyId === 'luo_sandao' ||
+                  l.enemySlots.upstream?.enemyId === 'luo_sandao'
+              )
+                ? '<div class="boss-rage-hint">水閘 ≤12 血時羅三刀狂暴（攻+1）</div>'
+                : ''
+            }
           </aside>
         </div>
 
