@@ -118,38 +118,52 @@ body {
 #portrait-warning {
   display: none;
   position: fixed;
-  bottom: 12px;
-  left: 50%;
-  transform: translateX(-50%);
+  inset: 0;
+  background: radial-gradient(circle at center, rgba(38, 35, 30, 0.98) 0%, rgba(16, 14, 12, 0.99) 100%);
   color: #f4efe2;
   z-index: 9999;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
 }
 
 .portrait-box {
-  padding: 8px 14px;
-  border: 1px solid #c6922c;
-  border-radius: 8px;
-  background: rgba(35, 31, 27, 0.92);
+  padding: 26px 28px;
+  border: 2px solid #c6922c;
+  border-radius: 12px;
+  background: rgba(35, 31, 27, 0.95);
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.65);
   display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 10px;
-  font-size: 13px;
-  white-space: nowrap;
+  text-align: center;
+  gap: 12px;
+  max-width: 340px;
 }
 
-.portrait-box button {
-  padding: 3px 8px;
-  background: #c6922c;
-  color: #1e1b18;
-  border: none;
-  border-radius: 4px;
-  font-family: inherit;
+.portrait-icon {
+  font-size: 40px;
+  line-height: 1;
+}
+
+.portrait-title {
+  font-size: 20px;
   font-weight: bold;
-  cursor: pointer;
+  color: #f4efe2;
 }
 
-@media (orientation: portrait) and (max-width: 640px) {
+.portrait-desc {
+  font-size: 14px;
+  line-height: 1.5;
+  color: #d6cbb5;
+}
+
+@media (orientation: portrait) and (max-width: 1024px),
+       (orientation: portrait) and (hover: none) and (pointer: coarse) {
   #portrait-warning {
+    display: flex;
+  }
+  #viewport {
     display: none;
   }
 }
@@ -1647,180 +1661,6 @@ body {
 .boss-rage-hint {
   text-shadow: var(--light-outline);
 }
-
-#stage.stage-portrait .screen-root {
-  padding: 14px 14px;
-  overflow-y: auto;
-  font-size: 16px;
-}
-
-#stage.stage-portrait .home-top-utils {
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-#stage.stage-portrait .home-version,
-#stage.stage-portrait .profile-chip,
-#stage.stage-portrait .home-subtitle {
-  font-size: 14px;
-}
-
-#stage.stage-portrait .btn {
-  font-size: 16px;
-  padding: 9px 14px;
-}
-
-#stage.stage-portrait .btn-sm {
-  font-size: 14px;
-  padding: 6px 10px;
-}
-
-#stage.stage-portrait .faction-row {
-  gap: 8px;
-  width: 100%;
-}
-
-#stage.stage-portrait .faction-card {
-  flex: 1;
-  min-width: 0;
-  padding: 10px 6px;
-  font-size: 14px;
-}
-
-#stage.stage-portrait .faction-card h3 {
-  font-size: 17px;
-}
-
-#stage.stage-portrait .faction-portrait {
-  width: 68px;
-  height: 68px;
-}
-
-#stage.stage-portrait .home-buttons {
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 8px;
-}
-
-#stage.stage-portrait .codex-grid {
-  grid-template-columns: repeat(3, 1fr);
-}
-
-#stage.stage-portrait .modal-wide {
-  width: 94%;
-  max-height: 84%;
-}
-
-#stage.stage-portrait .event-scroll,
-#stage.stage-portrait .rest-scroll {
-  width: 95%;
-}
-
-#stage.stage-portrait .summary-deck-grid {
-  grid-template-columns: repeat(3, 1fr);
-}
-
-#stage.stage-portrait .battle-root {
-  padding: 6px 8px;
-  gap: 6px;
-}
-
-#stage.stage-portrait .top-bar {
-  height: auto;
-  min-height: 40px;
-  flex-wrap: wrap;
-  padding: 6px 8px;
-  gap: 6px;
-}
-
-#stage.stage-portrait .title { font-size: 18px; }
-#stage.stage-portrait .turn-info { font-size: 14px; padding: 3px 10px; }
-#stage.stage-portrait .status-msg { font-size: 14px; white-space: nowrap; flex: 1 1 100%; order: 10; }
-
-#stage.stage-portrait .arena {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  grid-template-rows: auto 1fr;
-  gap: 6px;
-}
-
-#stage.stage-portrait .hero-panel {
-  grid-column: 1;
-  grid-row: 1;
-  width: 100%;
-  flex-direction: row;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: flex-start;
-  gap: 4px 8px;
-  padding: 6px 8px;
-}
-
-#stage.stage-portrait .core-panel {
-  grid-column: 2;
-  grid-row: 1;
-  width: 100%;
-  flex-direction: row;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: flex-start;
-  gap: 4px 8px;
-  padding: 6px 8px;
-}
-
-#stage.stage-portrait .hero-portrait,
-#stage.stage-portrait .boss-portrait {
-  width: 54px;
-  height: 54px;
-  margin: 0;
-}
-
-#stage.stage-portrait .entity-name { font-size: 18px; }
-#stage.stage-portrait .hp-bar,
-#stage.stage-portrait .water-pool { font-size: 15px; padding: 5px 7px; }
-#stage.stage-portrait .water-pool span { font-size: 20px; }
-#stage.stage-portrait .hint-small,
-#stage.stage-portrait .water-legend-mini {
-  width: 100%;
-  font-size: 13px;
-}
-
-#stage.stage-portrait .lanes-container {
-  grid-column: 1 / -1;
-  grid-row: 2;
-}
-
-#stage.stage-portrait .lane-controls {
-  width: 112px;
-}
-
-#stage.stage-portrait .lane-name { font-size: 17px; }
-#stage.stage-portrait .water-meter { font-size: 13px; }
-#stage.stage-portrait .unit .card-name { font-size: 13px; }
-#stage.stage-portrait .unit .card-stats { font-size: 13px; }
-#stage.stage-portrait .slot-empty-text { font-size: 13px; }
-
-#stage.stage-portrait .bottom-bar {
-  height: 214px;
-  gap: 5px;
-  padding: 5px;
-}
-
-#stage.stage-portrait .pile-box {
-  width: 52px;
-  height: 194px;
-  font-size: 13px;
-}
-
-#stage.stage-portrait .hand-row .card {
-  width: 148px;
-  height: 194px;
-  padding: 5px 6px;
-}
-#stage.stage-portrait .hand-row .card .card-art-box { height: 38px; }
-#stage.stage-portrait .hand-row .card .card-name { font-size: 14px; }
-#stage.stage-portrait .hand-row .card .card-text { font-size: 12px; line-height: 1.2; padding: 2px 4px; }
-#stage.stage-portrait .hand-row .card .card-stats { font-size: 12px; }
 
 /* Mobile Landscape Font Boost (#stage.stage-mobile-landscape) */
 #stage.stage-mobile-landscape .btn { font-size: 16px; }
