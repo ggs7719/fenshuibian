@@ -10,12 +10,14 @@ const RARITY_LABELS = {
 export function mountCodexView(stageEl, cardCatalog, unlockProgress, onBack) {
   const rewardCards = cardCatalog.filter((c) => c.rarity !== 'starter');
   const unlockedCount = rewardCards.filter((c) => isCardUnlocked(c, unlockProgress)).length;
+  const collectedSet = new Set(unlockProgress?.collectedCards || []);
+  const collectedCount = rewardCards.filter((c) => collectedSet.has(c.id)).length;
 
   stageEl.innerHTML = `
     <div class="screen-root codex-root">
       <header class="screen-header">
         <div>
-          <h2>卡牌圖鑑（已解鎖 ${unlockedCount} / ${rewardCards.length}）</h2>
+          <h2>卡牌圖鑑（已解鎖 ${unlockedCount} / ${rewardCards.length} ｜ 已收錄進起始抽池 ${collectedCount} / ${rewardCards.length}）</h2>
         </div>
         <button class="btn" id="btn-codex-back">返回主畫面</button>
       </header>
@@ -41,7 +43,7 @@ export function mountCodexView(stageEl, cardCatalog, unlockProgress, onBack) {
                   <span class="card-rarity rarity-tag-${card.rarity}">${RARITY_LABELS[card.rarity]}</span>
                 </div>
                 ${renderCardArtHtml(card)}
-                <div class="card-name">${card.name}</div>
+                <div class="card-name">${card.name}${collectedSet.has(card.id) ? ' ★' : ''}</div>
                 <div class="card-text">${card.text}</div>
                 <div class="card-stats stats-${card.type}">
                   ${card.type === 'unit' ? `攻 ${card.atk} ／ 血 ${card.hp}` : card.type === 'building' ? `⛩ 耐久 ${card.hp}` : '✦ 即時法術'}

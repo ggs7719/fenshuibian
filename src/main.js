@@ -7,17 +7,24 @@ import {
   UNLOCK_BATCH_LABELS,
   applyPostBattleRecovery,
   clearRunSnapshot,
+  createAnonymousProfile,
   createBattle,
   createRun,
+  exportActiveProgressCode,
   generateBattleRewards,
   generateShopInventory,
+  importProgressCode,
+  loadProfiles,
   loadRunSnapshot,
   loadSettings,
   loadUnlockProgress,
   pickEncounterForFloor,
   pickRandomEvent,
+  recordCollectedCards,
+  recordRunStats,
   saveRunSnapshot,
   saveSettings,
+  switchActiveProfile,
   unlockBatch
 } from './engine/index.js';
 import { mountBattleView } from './ui/battleView.js';
@@ -52,12 +59,28 @@ soundManager.initOnFirstGesture();
 
 let currentRun = null;
 
+function syncDeckToCollected(runState) {
+  if (!runState) return;
+  const starterIds = new Set(cardsData.starterDeck);
+  const allOwned = [...(runState.deck || []), ...(runState.reserve || [])]
+    .map((e) => e.id)
+    .filter((id) => !starterIds.has(id));
+  if (allOwned.length > 0) {
+    recordCollectedCards(allOwned);
+  }
+}
+
 function showHome() {
   currentRun = null;
+  const profilesData = loadProfiles();
+  const unlockProgress = loadUnlockProgress();
   const savedSnapshot = loadRunSnapshot();
   const settings = loadSettings();
+  soundManager.setMuted(settings.muted);
   mountHomeView(stageEl, {
     savedSnapshot,
+    profilesData,
+    unlockProgress,
     muted: settings.muted,
     onToggleMute: () => {
       const s = loadSettings();
@@ -65,6 +88,19 @@ function showHome() {
       saveSettings({ ...s, muted: nextMuted });
       soundManager.setMuted(nextMuted);
       if (!nextMuted) soundManager.playWater();
+      showHome();
+    },
+    onSwitchProfile: (pid) => {
+      switchActiveProfile(pid);
+      showHome();
+    },
+    onCreateProfile: (label) => {
+      createAnonymousProfile(label);
+      showHome();
+    },
+    onExportCode: () => exportActiveProgressCode(),
+    onImportCode: (code) => {
+      importProgressCode(code);
       showHome();
     },
     onResumeRun: () => {
@@ -77,7 +113,12 @@ function showHome() {
     },
     onStartRun: (seed) => {
       soundManager.playPaper();
-      currentRun = createRun({ seed, starterDeck: cardsData.starterDeck });
+      const progress = loadUnlockProgress();
+      currentRun = createRun({
+        seed,
+        starterDeck: cardsData.starterDeck,
+        collectedCards: progress.collectedCards
+      });
       showMap();
     },
     onOpenCodex: () => {
@@ -126,6 +167,8 @@ function showMap() {
 }
 
 function showSummary(result) {
+  recordRunStats(currentRun.currentLayer, result === 'victory');
+  syncDeckToCollected(currentRun);
   clearRunSnapshot();
   mountSummaryView(stageEl, {
     result,
@@ -147,6 +190,7 @@ function openRewardScreen(rewards, isElite, recovery = null) {
     cardCatalog: cardsData.cards,
     recovery,
     onEditDeckSaved: () => {
+      syncDeckToCollected(currentRun);
       saveRunSnapshot({
         screen: 'reward',
         runState: currentRun,
@@ -154,6 +198,7 @@ function openRewardScreen(rewards, isElite, recovery = null) {
       });
     },
     onComplete: ({ ticketsGained }) => {
+      syncDeckToCollected(currentRun);
       currentRun.tickets += ticketsGained;
       showMap();
     }
@@ -257,7 +302,10 @@ function launchBattle({ layer, col, encounter, isElite = false, isBoss = false, 
 
 function openShopScreen(inventory) {
   saveRunSnapshot({ screen: 'shop', runState: currentRun, shopInventory: inventory });
-  mountShopView(stageEl, currentRun, inventory, cardsData.cards, showMap);
+  mountShopView(stageEl, currentRun, inventory, cardsData.cards, () => {
+    syncDeckToCollected(currentRun);
+    showMap();
+  });
 }
 
 function openEventScreen(eventDef, layerCol) {
@@ -266,7 +314,10 @@ function openEventScreen(eventDef, layerCol) {
   mountEventView(stageEl, currentRun, eventDef, {
     cardCatalog: cardsData.cards,
     unlockProgress: progress,
-    onDone: showMap,
+    onDone: () => {
+      syncDeckToCollected(currentRun);
+      showMap();
+    },
     onHeroDied: () => showSummary('defeat'),
     onStartBattle: ({ encounterId, doubleTickets }) => {
       const encounter = enemiesData.encounters.find((e) => e.id === encounterId);

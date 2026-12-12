@@ -3,16 +3,23 @@ import cardsData from '../src/data/cards.json';
 import enemiesData from '../src/data/enemies.json';
 import {
   applyPostBattleRecovery,
+  buildStartingDeck,
   clearRunSnapshot,
+  createAnonymousProfile,
   createBattle,
   createRun,
   dispatch,
+  exportActiveProgressCode,
+  importProgressCode,
   loadRunSnapshot,
   loadSettings,
+  loadUnlockProgress,
   moveCardToDeck,
   moveCardToReserve,
+  recordCollectedCards,
   saveRunSnapshot,
-  saveSettings
+  saveSettings,
+  switchActiveProfile
 } from '../src/engine/index.js';
 
 describe('分水汴 Engine - Milestone 4 Boss & Storage', () => {
@@ -168,5 +175,41 @@ describe('分水汴 Engine - Milestone 4 Boss & Storage', () => {
     expect(applyPostBattleRecovery(run)).toEqual({ healed: 1, overflowTickets: 0 });
     expect(run.heroHp).toBe(20);
     expect(run.tickets).toBe(10);
+  });
+
+  it('mixes collected codex cards into next run starting deck and isolates anonymous profiles', () => {
+    const mockMap = new Map();
+    const storage = {
+      getItem: (k) => mockMap.get(k) ?? null,
+      setItem: (k, v) => mockMap.set(k, v),
+      removeItem: (k) => mockMap.delete(k)
+    };
+
+    // Profile 1 collects 4 reward cards
+    recordCollectedCards(['torrent_impact', 'waterwheel', 'reservoir_turtle', 'flowing_swordsman'], storage);
+    const p1Unlock = loadUnlockProgress(storage);
+    expect(p1Unlock.collectedCards).toHaveLength(4);
+
+    const deckA = buildStartingDeck(111, cardsData.starterDeck, p1Unlock.collectedCards);
+    const deckB = buildStartingDeck(222, cardsData.starterDeck, p1Unlock.collectedCards);
+    expect(deckA).toHaveLength(10);
+    expect(deckB).toHaveLength(10);
+    expect(deckA.some((id) => p1Unlock.collectedCards.includes(id))).toBe(true);
+
+    // Create Profile 2 -> completely isolated empty progress
+    const profiles = createAnonymousProfile('小水滴', storage);
+    const p2Id = profiles.activeId;
+    expect(loadUnlockProgress(storage).collectedCards).toHaveLength(0);
+
+    // Switch back to Profile 1 -> progress & collected cards preserved
+    switchActiveProfile('default', storage);
+    expect(loadUnlockProgress(storage).collectedCards).toHaveLength(4);
+
+    // Export Profile 1 & import as new profile
+    const code = exportActiveProgressCode(storage);
+    const imported = importProgressCode(code, storage);
+    expect(imported.activeId).not.toBe('default');
+    expect(imported.activeId).not.toBe(p2Id);
+    expect(loadUnlockProgress(storage).collectedCards).toHaveLength(4);
   });
 });

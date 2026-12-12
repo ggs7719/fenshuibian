@@ -4,8 +4,14 @@ export function mountHomeView(
   stageEl,
   {
     savedSnapshot,
+    profilesData,
+    unlockProgress,
     muted,
     onToggleMute,
+    onSwitchProfile,
+    onCreateProfile,
+    onExportCode,
+    onImportCode,
     onResumeRun,
     onAbandonSavedRun,
     onStartRun,
@@ -13,85 +19,187 @@ export function mountHomeView(
     onTestUnlock
   }
 ) {
-  const appVersion = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '0.5.1';
+  const appVersion = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '0.8.0';
   const buildSerial = typeof __BUILD_SERIAL__ !== 'undefined' ? __BUILD_SERIAL__ : '';
+  const activeProfile =
+    profilesData?.profiles?.find((p) => p.id === profilesData.activeId) || { label: '旅人一號' };
+  const collectedCount = (unlockProgress?.collectedCards || []).length;
+  const stats = unlockProgress?.stats || { runs: 0, wins: 0, bestLayer: 0 };
 
-  stageEl.innerHTML = `
-    <div class="screen-root home-root">
-      ${getStageAmbientHtml()}
-      <div class="home-top-utils">
-        <span class="home-version">v${appVersion}｜流水號 ${buildSerial}</span>
-        <button class="btn" id="btn-home-mute">${muted ? '靜音中' : '音效：開'}</button>
-      </div>
-      <div class="home-header">
-        <h1 class="game-title">分水汴</h1>
-        <p class="game-subtitle">臨汴水都・水墨卡牌 Roguelike</p>
-      </div>
+  let modalMode = null; // 'profiles' | 'backup' | null
+  let backupMsg = '';
 
-      <div class="faction-row">
-        <div class="faction-card active">
-          <img class="faction-portrait" src="./assets/hero_shenqing.jpg" alt="淨水師・沈清" />
-          <h3>淨水師・沈清</h3>
-          <p>維持水位、淨化污染、中後期發力。起始生命 20。</p>
-          <span class="tag-ready">可遊玩</span>
+  function render() {
+    stageEl.innerHTML = `
+      <div class="screen-root home-root">
+        ${getStageAmbientHtml()}
+        <div class="home-top-utils">
+          <div class="home-left-utils">
+            <span class="home-version">v${appVersion}｜流水號 ${buildSerial}</span>
+            <div class="profile-pill">
+              <span>旅人：<strong>${activeProfile.label}</strong>（最高第 ${stats.bestLayer} 層・通關 ${stats.wins} 次・已收錄 ${collectedCount}/30 卡）</span>
+              <button class="btn" id="btn-open-profiles">切換／新增旅人</button>
+              <button class="btn" id="btn-open-backup">進度碼備份</button>
+            </div>
+          </div>
+          <button class="btn" id="btn-home-mute">${muted ? '靜音中' : '音效：開'}</button>
         </div>
 
-        <div class="faction-card locked">
-          <div class="faction-emblem locked-silhouette">商</div>
-          <h3>商會</h3>
-          <p>囤水致富、返利交易</p>
-          <span class="tag-locked">正式版開放</span>
+        <div class="home-header">
+          <h1 class="game-title">分水汴</h1>
+          <p class="game-subtitle">臨汴水都・水墨卡牌 Roguelike（本機匿名存檔，不蒐集個資）</p>
         </div>
 
-        <div class="faction-card locked">
-          <div class="faction-emblem locked-silhouette">盜</div>
-          <h3>海盜</h3>
-          <p>截流搶水、速攻突襲</p>
-          <span class="tag-locked">正式版開放</span>
-        </div>
-      </div>
+        <div class="faction-row">
+          <div class="faction-card active">
+            <img class="faction-portrait" src="./assets/hero_shenqing.jpg" alt="淨水師・沈清" />
+            <h3>淨水師・沈清</h3>
+            <p>維持水位、淨化污染、中後期發力。起始生命 20。</p>
+            ${
+              collectedCount > 0
+                ? `<span class="tag-collected-hint">新局起始牌組將隨機抽入 ${Math.min(3, collectedCount)} 張已收錄卡</span>`
+                : '<span class="tag-ready">可遊玩</span>'
+            }
+          </div>
 
-      <div class="home-actions">
+          <div class="faction-card locked">
+            <div class="faction-emblem locked-silhouette">商</div>
+            <h3>商會</h3>
+            <p>囤水致富、返利交易</p>
+            <span class="tag-locked">正式版開放</span>
+          </div>
+
+          <div class="faction-card locked">
+            <div class="faction-emblem locked-silhouette">盜</div>
+            <h3>海盜</h3>
+            <p>截流搶水、速攻突襲</p>
+            <span class="tag-locked">正式版開放</span>
+          </div>
+        </div>
+
+        <div class="home-actions">
+          ${
+            savedSnapshot
+              ? `
+            <div class="resume-bar">
+              <span>偵測到進行中的一輪（第 ${savedSnapshot.runState.currentLayer} 層・生命 ${savedSnapshot.runState.heroHp}/${savedSnapshot.runState.heroMaxHp}）</span>
+              <button class="btn primary" id="btn-resume-run">續玩</button>
+              <button class="btn danger" id="btn-abandon-saved">放棄本輪</button>
+            </div>
+          `
+              : ''
+          }
+          <label class="seed-label">
+            種子碼（留空隨機）：
+            <input type="text" id="seed-input" placeholder="例如 20261217" />
+          </label>
+          <div class="home-buttons">
+            <button class="btn primary" id="btn-start-run">開始新局</button>
+            <button class="btn" id="btn-open-codex">卡牌圖鑑</button>
+            <button class="btn" id="btn-test-unlock" title="測試解鎖翻卡特效">預覽解鎖特效</button>
+          </div>
+        </div>
+
         ${
-          savedSnapshot
+          modalMode === 'profiles'
             ? `
-          <div class="resume-bar">
-            <span>偵測到進行中的一輪（第 ${savedSnapshot.runState.currentLayer} 層・生命 ${savedSnapshot.runState.heroHp}/${savedSnapshot.runState.heroMaxHp}）</span>
-            <button class="btn primary" id="btn-resume-run">續玩</button>
-            <button class="btn danger" id="btn-abandon-saved">放棄本輪</button>
+          <div class="overlay">
+            <div class="modal modal-wide profile-modal">
+              <h3>切換或新增旅人檔案（純本機儲存・免個資）</h3>
+              <div class="profile-list">
+                ${(profilesData?.profiles || [])
+                  .map(
+                    (p) => `
+                  <button class="btn ${p.id === profilesData.activeId ? 'primary' : ''}" data-switch-pid="${p.id}">
+                    ${p.label}${p.id === profilesData.activeId ? '（使用中）' : ''}
+                  </button>
+                `
+                  )
+                  .join('')}
+              </div>
+              <div class="profile-create-row">
+                <input type="text" id="new-profile-name" placeholder="匿名代號（留空自動編號）" maxlength="16" />
+                <button class="btn primary" id="btn-create-profile">新增旅人</button>
+              </div>
+              <button class="btn" id="btn-close-home-modal">關閉</button>
+            </div>
           </div>
         `
-            : ''
+            : modalMode === 'backup'
+              ? `
+          <div class="overlay">
+            <div class="modal modal-wide profile-modal">
+              <h3>匿名進度碼備份／還原（跨裝置延續進度與圖鑑）</h3>
+              <p class="muted">複製下方進度碼即可備份目前旅人的遊戲進度與圖鑑（不含任何個人資料）：</p>
+              <textarea id="progress-code-box" rows="3" style="width:100%;font-size:12px;">${onExportCode()}</textarea>
+              <div class="profile-create-row">
+                <input type="text" id="import-code-input" placeholder="貼上其他裝置的進度碼匯入..." />
+                <button class="btn primary" id="btn-import-code">匯入進度</button>
+              </div>
+              ${backupMsg ? `<div class="event-result">${backupMsg}</div>` : ''}
+              <button class="btn" id="btn-close-home-modal">關閉</button>
+            </div>
+          </div>
+        `
+              : ''
         }
-        <label class="seed-label">
-          種子碼（留空隨機）：
-          <input type="text" id="seed-input" placeholder="例如 20261217" />
-        </label>
-        <div class="home-buttons">
-          <button class="btn primary" id="btn-start-run">開始新局</button>
-          <button class="btn" id="btn-open-codex">卡牌圖鑑</button>
-          <button class="btn" id="btn-test-unlock" title="測試解鎖翻卡特效">預覽解鎖特效</button>
-        </div>
       </div>
-    </div>
-  `;
+    `;
 
-  stageEl.querySelector('#btn-home-mute')?.addEventListener('click', onToggleMute);
-  stageEl.querySelector('#btn-resume-run')?.addEventListener('click', onResumeRun);
-  stageEl.querySelector('#btn-abandon-saved')?.addEventListener('click', onAbandonSavedRun);
+    stageEl.querySelector('#btn-home-mute')?.addEventListener('click', onToggleMute);
+    stageEl.querySelector('#btn-open-profiles')?.addEventListener('click', () => {
+      modalMode = 'profiles';
+      render();
+    });
+    stageEl.querySelector('#btn-open-backup')?.addEventListener('click', () => {
+      modalMode = 'backup';
+      backupMsg = '';
+      render();
+    });
+    stageEl.querySelector('#btn-close-home-modal')?.addEventListener('click', () => {
+      modalMode = null;
+      render();
+    });
+    stageEl.querySelectorAll('[data-switch-pid]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        modalMode = null;
+        onSwitchProfile(btn.dataset.switchPid);
+      });
+    });
+    stageEl.querySelector('#btn-create-profile')?.addEventListener('click', () => {
+      const label = stageEl.querySelector('#new-profile-name')?.value || '';
+      modalMode = null;
+      onCreateProfile(label);
+    });
+    stageEl.querySelector('#btn-import-code')?.addEventListener('click', () => {
+      const code = stageEl.querySelector('#import-code-input')?.value || '';
+      try {
+        onImportCode(code);
+        modalMode = null;
+      } catch (err) {
+        backupMsg = `匯入失敗：${err.message}`;
+        render();
+      }
+    });
 
-  stageEl.querySelector('#btn-start-run').addEventListener('click', () => {
-    const raw = stageEl.querySelector('#seed-input').value.trim();
-    let seed = Date.now() & 0x7fffffff;
-    if (raw) {
-      const num = Number(raw);
-      seed = Number.isFinite(num)
-        ? num | 0
-        : [...raw].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) | 0, 0);
-    }
-    onStartRun(seed);
-  });
+    stageEl.querySelector('#btn-resume-run')?.addEventListener('click', onResumeRun);
+    stageEl.querySelector('#btn-abandon-saved')?.addEventListener('click', onAbandonSavedRun);
 
-  stageEl.querySelector('#btn-open-codex').addEventListener('click', onOpenCodex);
-  stageEl.querySelector('#btn-test-unlock').addEventListener('click', onTestUnlock);
+    stageEl.querySelector('#btn-start-run').addEventListener('click', () => {
+      const raw = stageEl.querySelector('#seed-input').value.trim();
+      let seed = Date.now() & 0x7fffffff;
+      if (raw) {
+        const num = Number(raw);
+        seed = Number.isFinite(num)
+          ? num | 0
+          : [...raw].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) | 0, 0);
+      }
+      onStartRun(seed);
+    });
+
+    stageEl.querySelector('#btn-open-codex').addEventListener('click', onOpenCodex);
+    stageEl.querySelector('#btn-test-unlock').addEventListener('click', onTestUnlock);
+  }
+
+  render();
 }

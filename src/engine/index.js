@@ -19,6 +19,7 @@ export {
   MIN_ACTIVE_DECK_SIZE,
   UNLOCK_BATCH_LABELS,
   applyPostBattleRecovery,
+  buildStartingDeck,
   createRun,
   generateBattleRewards,
   isCardUnlocked,
@@ -26,6 +27,8 @@ export {
   moveCardToDeck,
   moveCardToReserve,
   pickEncounterForFloor,
+  recordCollectedCards,
+  recordRunStats,
   restHeal,
   unlockBatch,
   upgradeDeckCard
@@ -42,11 +45,18 @@ export {
 } from './shop.js';
 export { pickRandomEvent, resolveEventOption } from './events.js';
 export {
+  PROFILES_STORAGE_KEY,
   RUN_STORAGE_KEY,
   SETTINGS_STORAGE_KEY,
   clearRunSnapshot,
+  createAnonymousProfile,
+  exportActiveProgressCode,
+  getActiveProfileId,
+  importProgressCode,
+  loadProfiles,
   loadRunSnapshot,
   loadSettings,
   saveRunSnapshot,
-  saveSettings
+  saveSettings,
+  switchActiveProfile
 } from './storage.js';

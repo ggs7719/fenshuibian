@@ -193,7 +193,39 @@ body {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 8px;
 }
+
+.home-left-utils {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.profile-pill {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  background: rgba(255, 253, 248, 0.85);
+  padding: 3px 10px;
+  border: 1px solid #bfb49f;
+  border-radius: 6px;
+}
+
+.tag-collected-hint {
+  padding: 2px 10px;
+  background: #2b6e7d;
+  color: #fff;
+  border-radius: 12px;
+  font-size: 11px;
+}
+
+.profile-modal { width: 620px; }
+.profile-list { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+.profile-create-row { display: flex; gap: 8px; width: 100%; justify-content: center; }
+.profile-create-row input { padding: 6px 10px; border: 1px solid #9c8f7a; border-radius: 4px; flex: 1; font-family: inherit; }
 
 .home-version {
   font-size: 13px;

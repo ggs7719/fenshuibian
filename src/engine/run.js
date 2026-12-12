@@ -1,5 +1,6 @@
 import { generateMap } from './map.js';
 import { nextRandom } from './prng.js';
+import { getActiveProfileId, scopedKey } from './storage.js';
 
 export const UNLOCK_STORAGE_KEY = 'fenshuibian_unlocks_v1';
 
@@ -10,13 +11,26 @@ export const UNLOCK_BATCH_LABELS = {
 };
 
 export function loadUnlockProgress(storage = typeof localStorage !== 'undefined' ? localStorage : null) {
-  const defaultData = { version: 1, batches: [] };
+  const defaultData = {
+    version: 1,
+    batches: [],
+    collectedCards: [],
+    stats: { runs: 0, wins: 0, bestLayer: 0 }
+  };
   if (!storage) return defaultData;
   try {
-    const raw = storage.getItem(UNLOCK_STORAGE_KEY);
+    const key = scopedKey(UNLOCK_STORAGE_KEY, getActiveProfileId(storage));
+    const raw = storage.getItem(key);
     if (!raw) return defaultData;
     const parsed = JSON.parse(raw);
-    if (Array.isArray(parsed?.batches)) return parsed;
+    if (Array.isArray(parsed?.batches)) {
+      return {
+        ...defaultData,
+        ...parsed,
+        collectedCards: Array.isArray(parsed.collectedCards) ? parsed.collectedCards : [],
+        stats: { ...defaultData.stats, ...(parsed.stats || {}) }
+      };
+    }
     return defaultData;
   } catch {
     return defaultData;
@@ -25,7 +39,34 @@ export function loadUnlockProgress(storage = typeof localStorage !== 'undefined'
 
 export function saveUnlockProgress(progress, storage = typeof localStorage !== 'undefined' ? localStorage : null) {
   if (!storage) return;
-  storage.setItem(UNLOCK_STORAGE_KEY, JSON.stringify(progress));
+  const key = scopedKey(UNLOCK_STORAGE_KEY, getActiveProfileId(storage));
+  storage.setItem(key, JSON.stringify(progress));
+}
+
+export function recordCollectedCards(cardIds, storage = typeof localStorage !== 'undefined' ? localStorage : null) {
+  const progress = loadUnlockProgress(storage);
+  const set = new Set(progress.collectedCards || []);
+  let changed = false;
+  for (const id of cardIds) {
+    if (id && !set.has(id)) {
+      set.add(id);
+      changed = true;
+    }
+  }
+  if (changed) {
+    progress.collectedCards = [...set];
+    saveUnlockProgress(progress, storage);
+  }
+  return progress;
+}
+
+export function recordRunStats(layer, won, storage = typeof localStorage !== 'undefined' ? localStorage : null) {
+  const progress = loadUnlockProgress(storage);
+  progress.stats.runs = (progress.stats.runs || 0) + 1;
+  if (won) progress.stats.wins = (progress.stats.wins || 0) + 1;
+  progress.stats.bestLayer = Math.max(progress.stats.bestLayer || 0, layer || 0);
+  saveUnlockProgress(progress, storage);
+  return progress;
 }
 
 export function unlockBatch(batchId, cardCatalog, storage = typeof localStorage !== 'undefined' ? localStorage : null) {
@@ -34,8 +75,11 @@ export function unlockBatch(batchId, cardCatalog, storage = typeof localStorage 
     return { unlockedNow: [], progress };
   }
   progress.batches.push(batchId);
-  saveUnlockProgress(progress, storage);
   const unlockedNow = cardCatalog.filter((c) => c.unlock_batch === batchId);
+  const set = new Set(progress.collectedCards || []);
+  for (const c of unlockedNow) set.add(c.id);
+  progress.collectedCards = [...set];
+  saveUnlockProgress(progress, storage);
   return { unlockedNow, progress };
 }
 
@@ -44,8 +88,40 @@ export function isCardUnlocked(card, unlockProgress) {
   return (unlockProgress?.batches || []).includes(card.unlock_batch);
 }
 
-export function createRun({ seed, starterDeck }) {
+export function buildStartingDeck(seed, starterDeck, collectedCards = []) {
+  if (!collectedCards || collectedCards.length === 0) {
+    return [...starterDeck];
+  }
+  let rState = (seed ^ 0x517cc1b7) | 0;
+  const rand = () => {
+    const res = nextRandom(rState);
+    rState = res.nextState;
+    return res.value;
+  };
+  // Keep 7 core starter cards + draw 3 bonus cards from player's collected pool
+  const core7 = [
+    'canal_apprentice',
+    'canal_apprentice',
+    'purifier_acolyte',
+    'divert_chant',
+    'divert_chant',
+    'clear_spring',
+    'water_curtain'
+  ];
+  const pool = [...collectedCards];
+  const bonus = [];
+  for (let i = 0; i < 3; i++) {
+    const available = pool.filter((id) => !bonus.includes(id));
+    const pickFrom = available.length > 0 ? available : pool;
+    const picked = pickFrom[Math.floor(rand() * pickFrom.length)];
+    bonus.push(picked);
+  }
+  return [...core7, ...bonus];
+}
+
+export function createRun({ seed, starterDeck, collectedCards = [] }) {
   const map = generateMap(seed);
+  const initialDeck = buildStartingDeck(seed, starterDeck, collectedCards);
   return {
     seed: seed | 0,
     rngState: (seed ^ 0x9e3779b9) | 0,
@@ -53,7 +129,7 @@ export function createRun({ seed, starterDeck }) {
     heroHp: 20,
     heroMaxHp: 20,
     tickets: 0, // 水票
-    deck: starterDeck.map((id) => ({ id, upgraded: false })),
+    deck: initialDeck.map((id) => ({ id, upgraded: false })),
     reserve: [],
     relics: [],
     nextBattleBonusWater: 0,
