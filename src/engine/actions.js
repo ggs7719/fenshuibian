@@ -4,6 +4,8 @@ import { executeEnemyTurn, generateEnemyIntents } from './enemyAi.js';
 import {
   DRAW_PER_TURN,
   LANES,
+  adjustWaterLevel,
+  damageEnemyCore,
   divertWater,
   getWaterIncome,
   hasRelic,
@@ -68,6 +70,19 @@ function endPlayerTurn(state, events) {
   state.water = income + carriedWater;
   state.maxWater = income;
   events.push({ type: 'TURN_STARTED', turn: state.turn, water: state.water });
+
+  // v2.1 漲潮機制：第 8 回合預警，第 9 回合起每回合全水道 +1 且敵核心受遞增傷害
+  if (state.turn === 8) {
+    events.push({ type: 'HIGH_TIDE_WARNING', turn: 8 });
+  } else if (state.turn >= 9) {
+    for (const l of LANES) {
+      adjustWaterLevel(state, l, 1, events);
+    }
+    const tideDmg = state.turn - 8;
+    events.push({ type: 'HIGH_TIDE_TRIGGERED', turn: state.turn, coreDamage: tideDmg });
+    damageEnemyCore(state, tideDmg, events, 'high_tide');
+    if (state.result) return;
+  }
 
   // Trigger turn_start & turn_start_flowing effects
   for (const lane of LANES) {

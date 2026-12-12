@@ -183,7 +183,7 @@ function mountResumedBattle(battleContext) {
         return;
       }
 
-      const recovery = applyPostBattleRecovery(currentRun, 5);
+      const recovery = applyPostBattleRecovery(currentRun, 2);
 
       const proceedToRewards = () => {
         const progress = loadUnlockProgress();

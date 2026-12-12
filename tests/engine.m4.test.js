@@ -45,7 +45,7 @@ describe('分水汴 Engine - Milestone 4 Boss & Storage', () => {
     state.lanes.mid.waterLevel = 2;
     state.lanes.south.waterLevel = 2;
     state = dispatch(state, { type: 'END_TURN' }).state;
-    expect(state.lanes.mid.enemySlots.upstream.hp).toBe(31); // 2 decayed to 1 at player EOT, then sever_river stole 1 -> 30+1=31
+    expect(state.lanes.mid.enemySlots.upstream.hp).toBe(32); // Lv2 does not decay, so sever_river steals 2 -> 30+2=32
 
     // Move 3: summon_lackeys (summons 2 water_thief)
     expect(state.lanes.mid.enemySlots.upstream.intent.type).toBe('summon_lackeys');
@@ -156,17 +156,17 @@ describe('分水汴 Engine - Milestone 4 Boss & Storage', () => {
     expect(run.reserve).toHaveLength(0);
   });
 
-  it('recovers 5 HP after battle and converts overflow HP into water tickets', () => {
+  it('recovers 2 HP after battle without converting overflow into tickets', () => {
     const run = createRun({ seed: 444, starterDeck: cardsData.starterDeck });
     run.heroHp = 12;
     run.tickets = 10;
-    expect(applyPostBattleRecovery(run, 5)).toEqual({ healed: 5, overflowTickets: 0 });
-    expect(run.heroHp).toBe(17);
+    expect(applyPostBattleRecovery(run)).toEqual({ healed: 2, overflowTickets: 0 });
+    expect(run.heroHp).toBe(14);
     expect(run.tickets).toBe(10);
 
-    run.heroHp = 18;
-    expect(applyPostBattleRecovery(run, 5)).toEqual({ healed: 2, overflowTickets: 3 });
+    run.heroHp = 19;
+    expect(applyPostBattleRecovery(run)).toEqual({ healed: 1, overflowTickets: 0 });
     expect(run.heroHp).toBe(20);
-    expect(run.tickets).toBe(13);
+    expect(run.tickets).toBe(10);
   });
 });

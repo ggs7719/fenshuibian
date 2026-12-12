@@ -22,12 +22,24 @@ export function generateMap(seed) {
 
   const layers = [];
   for (let layerIdx = 0; layerIdx < 10; layerIdx++) {
+    if (layerIdx === 9) {
+      layers.push([
+        {
+          id: 'L10_N1',
+          layer: 10,
+          col: 1,
+          type: 'boss',
+          next: [],
+          visited: false
+        }
+      ]);
+      continue;
+    }
     const nodes = [];
     for (let col = 0; col < 3; col++) {
       let type = 'battle';
       if (layerIdx === 0) type = 'battle';
       else if (layerIdx === 8) type = 'rest';
-      else if (layerIdx === 9) type = 'boss';
       else {
         const r = rand();
         if (r < 0.45) type = 'battle';
@@ -67,7 +79,7 @@ export function generateMap(seed) {
   }
 
   // Connect adjacent layers without crossing edges, ensuring full reachability
-  for (let li = 0; li < 9; li++) {
+  for (let li = 0; li < 8; li++) {
     const incoming = [0, 0, 0];
     for (let col = 0; col < 3; col++) {
       const nextCols = new Set([col]);
@@ -85,6 +97,10 @@ export function generateMap(seed) {
         layers[li][nc].next.push(layers[li + 1][nc].id);
       }
     }
+  }
+  // Layer 9 -> single Boss node on Layer 10
+  for (let col = 0; col < 3; col++) {
+    layers[8][col].next.push('L10_N1');
   }
 
   return layers;

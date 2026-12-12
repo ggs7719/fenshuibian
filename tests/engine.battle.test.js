@@ -50,10 +50,10 @@ describe('分水汴 Engine - Milestone 1 Core Rules', () => {
     state.water = 2;
     expect(() => dispatch(state, { type: 'DIVERT_WATER', lane: 'mid' })).toThrow();
 
-    // End turn decays mid from 3 -> 2 (and triggers flood on empty mid lane -> core 12 -> 11)
+    // End turn decays mid from 3 -> 1 (and triggers flood on empty mid lane -> core 12 -> 10)
     state = dispatch(state, { type: 'END_TURN' }).state;
-    expect(state.lanes.mid.waterLevel).toBe(2);
-    expect(state.enemyCore.hp).toBe(11);
+    expect(state.lanes.mid.waterLevel).toBe(1);
+    expect(state.enemyCore.hp).toBe(10);
   });
 
   it('resolves trickle heal (Lv1), flowing ATK bonus (Lv2), and flood damage (Lv3)', () => {
@@ -78,13 +78,13 @@ describe('分水汴 Engine - Milestone 1 Core Rules', () => {
     state = dispatch(state, { type: 'DIVERT_WATER', lane: 'mid' }).state;
     expect(getUnitEffectiveAtk(state.lanes.mid.playerSlots.downstream, state.lanes.mid)).toBe(4);
 
-    // Lv3 Flood on north lane hits enemy downstream unit (6 HP -> 4 HP)
+    // Lv3 Flood on north lane hits enemy downstream unit (5 HP -> 2 HP)
     state.water = 3;
     state = dispatch(state, { type: 'DIVERT_WATER', lane: 'north' }).state;
     state = dispatch(state, { type: 'DIVERT_WATER', lane: 'north' }).state;
     state = dispatch(state, { type: 'DIVERT_WATER', lane: 'north' }).state;
     state = dispatch(state, { type: 'END_TURN' }).state;
-    expect(state.lanes.north.enemySlots.downstream.hp).toBe(4);
+    expect(state.lanes.north.enemySlots.downstream.hp).toBe(2);
   });
 
   it('negates water effects and damages friendly units when polluted, and cleanses via hero skill', () => {
@@ -189,9 +189,9 @@ describe('分水汴 Engine - Milestone 1 Core Rules', () => {
     expect(winRes.state.result).toBe('victory');
     expect(winRes.events.some((e) => e.type === 'BATTLE_ENDED' && e.result === 'victory')).toBe(true);
 
-    // Defeat test
+    // Defeat test (2 thieves in dry lanes deal 2+1 = 3 dmg each = 6 dmg)
     let loseState = setupTutorialBattle();
-    loseState.hero.hp = 2;
+    loseState.hero.hp = 6;
     const loseRes = dispatch(loseState, { type: 'END_TURN' });
     expect(loseRes.state.result).toBe('defeat');
     expect(loseRes.events.some((e) => e.type === 'BATTLE_ENDED' && e.result === 'defeat')).toBe(true);
@@ -199,15 +199,15 @@ describe('分水汴 Engine - Milestone 1 Core Rules', () => {
 
   it('resolves trickle (Lv1) healing AFTER enemy attacks', () => {
     let state = setupTutorialBattle();
-    // Place 3 HP friendly unit in north where 偷水賊 attacks for 2
+    // Place 4 HP friendly unit in north where 偷水賊 attacks for 2
     state.lanes.north.playerSlots.downstream = {
       instanceId: 'test_trickle',
       cardId: 'purifier_acolyte',
       type: 'unit',
       name: '淨水侍從',
       atk: 2,
-      hp: 3,
-      maxHp: 3,
+      hp: 4,
+      maxHp: 4,
       keywords: [],
       effects: [],
       summonedThisTurn: false,
@@ -215,8 +215,8 @@ describe('分水汴 Engine - Milestone 1 Core Rules', () => {
     };
     state.lanes.north.waterLevel = 1; // 涓流
 
-    // Enemy attacks 3 -> 1, then trickle heals 1 -> 2
+    // Enemy attacks 4 -> 2, then trickle heals 2 -> 3
     const res = dispatch(state, { type: 'END_TURN' });
-    expect(res.state.lanes.north.playerSlots.downstream.hp).toBe(2);
+    expect(res.state.lanes.north.playerSlots.downstream.hp).toBe(3);
   });
 });

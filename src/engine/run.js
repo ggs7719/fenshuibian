@@ -103,16 +103,13 @@ export function moveCardToDeck(runState, reserveIndex) {
   runState.deck.push(card);
 }
 
-export function applyPostBattleRecovery(runState, amount = 5) {
+export function applyPostBattleRecovery(runState, amount = 2) {
   const before = runState.heroHp;
-  const target = before + amount;
-  const newHp = Math.min(runState.heroMaxHp, target);
-  const overflowTickets = Math.max(0, target - runState.heroMaxHp);
+  const newHp = Math.min(runState.heroMaxHp, before + amount);
   runState.heroHp = newHp;
-  runState.tickets += overflowTickets;
   return {
     healed: newHp - before,
-    overflowTickets
+    overflowTickets: 0
   };
 }
 

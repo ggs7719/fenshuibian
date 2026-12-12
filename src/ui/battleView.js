@@ -5,6 +5,7 @@ import {
   canUnitAttack,
   dispatch,
   getCardEffectiveCost,
+  getEnemyEffectiveAtk,
   getHeroSkillCost,
   getLegalAttackTargets,
   getUnitEffectiveAtk,
@@ -29,13 +30,15 @@ const KEYWORD_TIPS = {
 };
 
 const WATER_METER_TIP =
-  '0 乾涸：無效果（逆流發動）｜1 涓流：回合結束我方回復 1｜2 暢流：我方攻擊 +1（順流發動）｜3 洪流：回合結束對敵前排打 2（空渠打核心 1）；每回合結束水位 -1';
+  '0 乾涸：敵攻 +1（逆流發動）｜1 涓流：敵攻後我方回復 1（不衰減）｜2 暢流：我方攻 +1、單位卡費 -1（不衰減）｜3 洪流：打敵前排 3（空渠核心 2），結算後降回 1';
 
-function getIntentTooltip(intent) {
+function getIntentTooltip(intent, targetLaneState) {
   if (!intent) return '';
+  const dryNote =
+    targetLaneState && targetLaneState.waterLevel === 0 ? '（含敵方乾涸 +1）' : '';
   switch (intent.type) {
     case 'attack':
-      return `攻擊 ${LANE_LABELS[intent.targetLane]} 我方前排（空渠則打英雄）造成 ${intent.value} 點傷害`;
+      return `攻擊 ${LANE_LABELS[intent.targetLane]} 我方前排（空渠則打英雄）造成 ${intent.value} 點傷害${dryNote}`;
     case 'steal_water':
       return `截水：使 ${LANE_LABELS[intent.targetLane]} 水位 -${intent.value}`;
     case 'pollute':
@@ -45,9 +48,9 @@ function getIntentTooltip(intent) {
     case 'raise_price':
       return '漲價：下回合玩家所有手牌費用 +1';
     case 'switch_lane_attack':
-      return `換渠突襲：移動至 ${LANE_LABELS[intent.targetLane]} 並造成 ${intent.value} 點傷害`;
+      return `換渠突襲：移動至 ${LANE_LABELS[intent.targetLane]} 並造成 ${intent.value} 點傷害${dryNote}`;
     case 'attack_and_heal_core':
-      return `攻擊造成 ${intent.value} 點傷害並回復敵方核心 ${intent.heal} 點生命`;
+      return `攻擊造成 ${intent.value} 點傷害${dryNote}並回復敵方核心 ${intent.heal} 點生命`;
     case 'guard':
       return '守衛：所在水道敵方單位受到傷害 -1';
     case 'three_blade_split':
@@ -69,6 +72,7 @@ const SOURCE_LABELS = {
   enemy_attack: '敵方攻擊',
   flood: '洪流結算',
   flood_priest: '洪流祭司',
+  high_tide: '漲潮破局',
   pollution: '污染扣血',
   trickle: '涓流回血',
   hero_skill: '英雄技能淨渠',
@@ -113,8 +117,17 @@ function hasAnyPlayerAction(state) {
     (l) => state.lanes[l].enemySlots.downstream || state.lanes[l].enemySlots.upstream
   );
   for (const card of state.hand) {
+    if (card.type === 'unit') {
+      const canPlayInAnyLane = LANES.some(
+        (l) =>
+          (!state.lanes[l].playerSlots.downstream || !state.lanes[l].playerSlots.upstream) &&
+          getCardEffectiveCost(state, card, l) <= state.water
+      );
+      if (canPlayInAnyLane) return true;
+      continue;
+    }
     if (getCardEffectiveCost(state, card) > state.water) continue;
-    if ((card.type === 'unit' || card.type === 'building') && !hasEmptySlot) continue;
+    if (card.type === 'building' && !hasEmptySlot) continue;
     if (
       card.type === 'spell' &&
       card.effects.some((e) => e.target === 'enemy_unit') &&
@@ -133,7 +146,17 @@ function formatLogEvents(turn, events) {
   for (const ev of events) {
     switch (ev.type) {
       case 'CARD_PLAYED':
-        lines.push(`[第${turn}回] 出牌（花費 ${ev.cost} 水）`);
+        lines.push(
+          `[第${turn}回] 出牌「${ev.cardName || ''}」（花費 ${ev.cost} 水${ev.discounted ? '，暢流減費 -1' : ''}）`
+        );
+        break;
+      case 'HIGH_TIDE_WARNING':
+        lines.push(`[第${ev.turn}回] ⚠ 汛期將至：下回合起每回合全水道 +1 水且敵方水閘受漲潮傷害！`);
+        break;
+      case 'HIGH_TIDE_TRIGGERED':
+        lines.push(
+          `[第${ev.turn}回] 🌊 漲潮結算：全水道水位 +1，敵方水閘受到 ${ev.coreDamage} 點漲潮傷害`
+        );
         break;
       case 'UNIT_SUMMONED':
         lines.push(
@@ -307,6 +330,13 @@ export function mountBattleView(stageEl, initialState, onBattleEnd, onStateChang
         <header class="top-bar">
           <div class="title">《分水汴》</div>
           <div class="turn-info">第 ${state.turn} 回合</div>
+          ${
+            state.turn === 8
+              ? '<div class="tide-warning-tag">⚠ 汛期將至</div>'
+              : state.turn >= 9
+                ? `<div class="tide-active-tag">🌊 漲潮中 (水閘-${state.turn - 8})</div>`
+                : ''
+          }
           <div class="status-msg">${statusMsg}</div>
           ${state.cardCostModifier > 0 ? `<div class="price-raise-tag">漲價：本回卡費 +${state.cardCostModifier}</div>` : ''}
           ${canDivertFree ? `<div class="free-divert-tag">免費分水剩 ${state.freeDivertsLeft} 次</div>` : ''}
@@ -314,6 +344,7 @@ export function mountBattleView(stageEl, initialState, onBattleEnd, onStateChang
           <button class="btn" id="btn-toggle-speed" title="切換敵方回合動畫速度">${settings.fastEnemyTurn ? '敵回：加速' : '敵回：正常'}</button>
           <button class="btn" id="btn-toggle-mute" title="切換音效靜音">${settings.muted ? '靜音中' : '音效開'}</button>
           <button class="btn" data-view-pile="all">牌組 (${state.drawPile.length + state.hand.length + state.discardPile.length})</button>
+          <button class="btn danger" id="btn-retreat" title="放棄本輪並前往結算" ${state.result ? 'disabled' : ''}>撤退</button>
         </header>
 
         ${
@@ -384,7 +415,7 @@ export function mountBattleView(stageEl, initialState, onBattleEnd, onStateChang
 
                   <div class="slots-group player-slots">
                     ${['upstream', 'downstream']
-                      .map((slot) => renderPlayerSlot(lane, slot, laneObj, cardTargetMode))
+                      .map((slot) => renderPlayerSlot(lane, slot, laneObj, cardTargetMode, selectedCard))
                       .join('')}
                   </div>
 
@@ -423,8 +454,20 @@ export function mountBattleView(stageEl, initialState, onBattleEnd, onStateChang
               .map((card, idx) => {
                 const isSelected = selection?.mode === 'card' && selection.handIndex === idx;
                 const isDiscardMode = state.pendingDiscard > 0;
-                const effCost = getCardEffectiveCost(state, card);
-                const affordable = isDiscardMode || (state.water >= effCost && !state.result);
+                const baseCost = getCardEffectiveCost(state, card, null);
+                const minCost =
+                  card.type === 'unit'
+                    ? Math.min(
+                        ...LANES.filter(
+                          (l) =>
+                            !state.lanes[l].playerSlots.downstream ||
+                            !state.lanes[l].playerSlots.upstream
+                        ).map((l) => getCardEffectiveCost(state, card, l)),
+                        baseCost
+                      )
+                    : baseCost;
+                const affordable = isDiscardMode || (state.water >= minCost && !state.result);
+                const hasDiscount = card.type === 'unit' && minCost < baseCost;
                 const kwTip = (card.keywords || [])
                   .map((kw) => (KEYWORD_TIPS[kw] ? `${kw}：${KEYWORD_TIPS[kw]}` : kw))
                   .join('｜');
@@ -439,7 +482,9 @@ export function mountBattleView(stageEl, initialState, onBattleEnd, onStateChang
                   >
                     ${renderRarityGemHtml(card.rarity)}
                     <div class="card-top">
-                      <span class="card-cost ${effCost > card.cost ? 'cost-increased' : ''}">${effCost}水</span>
+                      <span class="card-cost ${baseCost > card.cost ? 'cost-increased' : hasDiscount ? 'cost-discounted' : ''}">
+                        ${hasDiscount ? `${minCost}~${baseCost}水` : `${baseCost}水`}
+                      </span>
                       <span class="card-type-badge badge-${card.type}">${card.type === 'unit' ? '單位' : card.type === 'building' ? '建築' : '法術'}</span>
                     </div>
                     ${renderCardArtHtml(card)}
@@ -480,15 +525,24 @@ export function mountBattleView(stageEl, initialState, onBattleEnd, onStateChang
     bindEvents();
   }
 
-  function renderPlayerSlot(lane, slot, laneObj, cardTargetMode) {
+  function renderPlayerSlot(lane, slot, laneObj, cardTargetMode, selectedCard) {
     const unit = laneObj.playerSlots[slot];
     const slotLabel = slot === 'upstream' ? '上游' : '下游(前)';
     if (!unit) {
-      const targetable = cardTargetMode === 'empty_player_slot';
+      const slotCost = selectedCard ? getCardEffectiveCost(state, selectedCard, lane) : null;
+      const canPayForSlot = slotCost === null || state.water >= slotCost;
+      const targetable = cardTargetMode === 'empty_player_slot' && canPayForSlot;
+      const isDiscounted = selectedCard?.type === 'unit' && !laneObj.polluted && laneObj.waterLevel >= 2;
       return `
         <div class="slot empty ${targetable ? 'targetable' : ''}" data-player-slot="${lane}:${slot}">
           <span class="slot-label">${slotLabel}</span>
-          <span class="slot-empty-text">空位</span>
+          <span class="slot-empty-text">${
+            targetable
+              ? isDiscounted
+                ? `暢流 ${slotCost}水 (-1)`
+                : `${slotCost}水 召喚`
+              : '空位'
+          }</span>
         </div>
       `;
     }
@@ -528,19 +582,40 @@ export function mountBattleView(stageEl, initialState, onBattleEnd, onStateChang
       (t) => t.type === 'enemy_unit' && t.lane === lane && t.slot === slot
     );
     const isSpellTarget = cardTargetMode === 'enemy_unit';
-    const intentText = unit.intent
-      ? `${unit.intent.label}${unit.intent.type === 'steal_water' || unit.intent.type === 'pollute' ? ` (${LANE_LABELS[unit.intent.targetLane]})` : ''}`
+    const targetLaneObj = unit.intent ? state.lanes[unit.intent.targetLane] : null;
+    let displayIntent = unit.intent;
+    if (
+      unit.intent &&
+      (unit.intent.type === 'attack' ||
+        unit.intent.type === 'switch_lane_attack' ||
+        unit.intent.type === 'attack_and_heal_core')
+    ) {
+      const liveAtk = getEnemyEffectiveAtk(unit, targetLaneObj);
+      displayIntent = {
+        ...unit.intent,
+        value: liveAtk,
+        label:
+          unit.intent.type === 'attack'
+            ? `攻擊 ${liveAtk}`
+            : unit.intent.type === 'switch_lane_attack'
+              ? `換渠突襲 ${liveAtk}`
+              : `攻擊 ${liveAtk} / 回核 ${unit.intent.heal}`
+      };
+    }
+    const intentText = displayIntent
+      ? `${displayIntent.label}${displayIntent.type === 'steal_water' || displayIntent.type === 'pollute' ? ` (${LANE_LABELS[displayIntent.targetLane]})` : ''}`
       : '';
 
     const enemyArtId = unit.enemyId === 'luo_sandao' ? '../boss_luosandao' : unit.enemyId;
+    const tipText = getIntentTooltip(displayIntent, targetLaneObj);
     return `
       <div
         class="slot unit enemy-unit ${isAttackTarget || isSpellTarget ? 'targetable' : ''}"
         data-enemy-unit="${lane}:${slot}"
         data-enemy-id="${unit.enemyId}"
-        title="${getIntentTooltip(unit.intent)}｜右鍵查看敵人詳情"
+        title="${tipText}｜右鍵查看敵人詳情"
       >
-        <div class="intent-badge" title="${getIntentTooltip(unit.intent)}">${intentText}</div>
+        <div class="intent-badge" title="${tipText}">${intentText}</div>
         ${renderCardArtHtml({ id: enemyArtId, name: unit.name, faction: unit.faction || 'pirate' })}
         <div class="unit-name">${unit.name}</div>
         <div class="unit-stats">攻 ${unit.atk} / 血 ${unit.hp}/${unit.maxHp}</div>
@@ -748,6 +823,12 @@ export function mountBattleView(stageEl, initialState, onBattleEnd, onStateChang
 
     stageEl.querySelector('[data-end-turn]')?.addEventListener('click', () => {
       handleAction({ type: 'END_TURN' });
+    });
+
+    stageEl.querySelector('#btn-retreat')?.addEventListener('click', () => {
+      if (!state.result) {
+        onBattleEnd('defeat', state);
+      }
     });
 
     stageEl.querySelector('#btn-toggle-log')?.addEventListener('click', () => {

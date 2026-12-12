@@ -1,6 +1,7 @@
 export { createBattle } from './state.js';
 export { dispatch } from './actions.js';
 export { canUnitAttack, getCardEffectiveCost, getLegalAttackTargets, getUnitEffectiveAtk, moveUnit } from './combat.js';
+export { getEnemyEffectiveAtk } from './enemyAi.js';
 export {
   DRAW_PER_TURN,
   HERO_SKILL_COST,

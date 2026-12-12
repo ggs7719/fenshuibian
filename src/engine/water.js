@@ -283,7 +283,7 @@ export function resolveEndOfTurnWater(state, events) {
         : laneObj.enemySlots.upstream
           ? 'upstream'
           : null;
-      const floodDmg = 2 + floodBonus;
+      const floodDmg = 3 + floodBonus;
       if (frontSlot) {
         events.push({
           type: 'FLOOD_TRIGGERED',
@@ -294,7 +294,7 @@ export function resolveEndOfTurnWater(state, events) {
         });
         damageUnit(state, 'enemy', lane, frontSlot, floodDmg, events, 'flood');
       } else {
-        const coreFloodDmg = 1 + floodBonus;
+        const coreFloodDmg = 2 + floodBonus;
         events.push({
           type: 'FLOOD_TRIGGERED',
           lane,
@@ -308,10 +308,11 @@ export function resolveEndOfTurnWater(state, events) {
 
   if (state.result) return trickleLanes;
 
+  // v2.1: 涓流(1)與暢流(2)不衰減；洪流(3)結算後降回 1
   for (const lane of LANES) {
     const laneObj = state.lanes[lane];
-    if (laneObj.waterLevel > 0 && !laneHasPreventDecay(laneObj)) {
-      adjustWaterLevel(state, lane, -1, events);
+    if (laneObj.waterLevel === 3 && !laneHasPreventDecay(laneObj)) {
+      adjustWaterLevel(state, lane, -2, events);
     }
   }
 

@@ -147,8 +147,15 @@ export function performAttack(state, attackerLane, attackerSlot, target, events)
   }
 }
 
-export function getCardEffectiveCost(state, card) {
-  return Math.max(0, card.cost + (state.cardCostModifier || 0));
+export function getCardEffectiveCost(state, card, targetLane = null) {
+  let cost = Math.max(0, card.cost + (state.cardCostModifier || 0));
+  if (card.type === 'unit' && targetLane && state.lanes[targetLane]) {
+    const laneObj = state.lanes[targetLane];
+    if (!laneObj.polluted && laneObj.waterLevel >= 2) {
+      cost = Math.max(0, cost - 1);
+    }
+  }
+  return cost;
 }
 
 export function playCard(state, handIndex, target, events) {
@@ -158,7 +165,9 @@ export function playCard(state, handIndex, target, events) {
     throw new Error('Invalid hand index');
   }
   const card = state.hand[handIndex];
-  const effectiveCost = getCardEffectiveCost(state, card);
+  const targetLane = card.type === 'unit' ? target?.lane : null;
+  const baseCost = getCardEffectiveCost(state, card, null);
+  const effectiveCost = getCardEffectiveCost(state, card, targetLane);
   if (state.water < effectiveCost) {
     throw new Error('Not enough water to play card');
   }
@@ -196,8 +205,10 @@ export function playCard(state, handIndex, target, events) {
     events.push({
       type: 'CARD_PLAYED',
       cardId: card.id,
+      cardName: card.name,
       instanceId: card.instanceId,
       cost: effectiveCost,
+      discounted: effectiveCost < baseCost,
       target
     });
     events.push({
@@ -223,8 +234,10 @@ export function playCard(state, handIndex, target, events) {
     events.push({
       type: 'CARD_PLAYED',
       cardId: card.id,
+      cardName: card.name,
       instanceId: card.instanceId,
       cost: effectiveCost,
+      discounted: effectiveCost < baseCost,
       target
     });
 

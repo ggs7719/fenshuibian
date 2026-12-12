@@ -25,6 +25,23 @@ function pickHighestWaterLane(state) {
   return candidates.length > 1 ? pickRandom(state, candidates) : candidates[0];
 }
 
+export function getEnemyEffectiveAtk(unit, laneState) {
+  const dryPenalty = laneState.waterLevel === 0 ? 1 : 0;
+  const droughtWalkerBonus =
+    unit.enemyId === 'drought_walker' && laneState.waterLevel === 0 ? 2 : 0;
+  return unit.atk + dryPenalty + droughtWalkerBonus;
+}
+
+function countEnemiesById(state, enemyId) {
+  let count = 0;
+  for (const l of LANES) {
+    for (const s of ['downstream', 'upstream']) {
+      if (state.lanes[l].enemySlots[s]?.enemyId === enemyId) count++;
+    }
+  }
+  return count;
+}
+
 export function generateEnemyIntents(state) {
   for (const lane of LANES) {
     for (const slot of ['downstream', 'upstream']) {
@@ -39,9 +56,7 @@ export function generateEnemyIntents(state) {
       const bossBonus = isEnragedBoss ? 1 : 0;
 
       if (intentKey === 'attack') {
-        const bonus =
-          unit.enemyId === 'drought_walker' && state.lanes[lane].waterLevel === 0 ? 2 : 0;
-        const dmg = unit.atk + bonus;
+        const dmg = getEnemyEffectiveAtk(unit, state.lanes[lane]);
         unit.intent = {
           type: 'attack',
           targetLane: lane,
@@ -51,11 +66,12 @@ export function generateEnemyIntents(state) {
       } else if (intentKey === 'switch_lane_attack') {
         const otherLanes = LANES.filter((l) => l !== lane);
         const targetLane = pickRandom(state, otherLanes);
+        const dmg = getEnemyEffectiveAtk(unit, state.lanes[targetLane]);
         unit.intent = {
           type: 'switch_lane_attack',
           targetLane,
-          value: unit.atk,
-          label: `換渠突襲 ${unit.atk}`
+          value: dmg,
+          label: `換渠突襲 ${dmg}`
         };
       } else if (intentKey === 'steal_water') {
         const targetLane = pickHighestWaterLane(state);
@@ -97,12 +113,13 @@ export function generateEnemyIntents(state) {
           label: '漲價 (卡費+1)'
         };
       } else if (intentKey === 'attack_and_heal_core') {
+        const dmg = getEnemyEffectiveAtk(unit, state.lanes[lane]);
         unit.intent = {
           type: 'attack_and_heal_core',
           targetLane: lane,
-          value: unit.atk,
-          heal: 2,
-          label: `攻擊 ${unit.atk} / 回核 2`
+          value: dmg,
+          heal: 1,
+          label: `攻擊 ${dmg} / 回核 1`
         };
       } else if (intentKey === 'guard') {
         unit.intent = {
@@ -229,22 +246,20 @@ export function executeEnemyTurn(state, events, enemyCatalog = []) {
         });
       }
       const targetLaneObj = state.lanes[intent.targetLane];
+      const atkVal = getEnemyEffectiveAtk(unit, targetLaneObj);
       const pSlot = targetLaneObj.playerSlots.downstream
         ? 'downstream'
         : targetLaneObj.playerSlots.upstream
           ? 'upstream'
           : null;
       if (pSlot) {
-        damageUnit(state, 'player', intent.targetLane, pSlot, intent.value, events, 'enemy_attack');
+        damageUnit(state, 'player', intent.targetLane, pSlot, atkVal, events, 'enemy_attack');
       } else {
-        damageHero(state, intent.value, events, 'enemy_attack');
+        damageHero(state, atkVal, events, 'enemy_attack');
       }
     } else if (intent.type === 'attack' || intent.type === 'attack_and_heal_core') {
-      const atkVal =
-        unit.enemyId === 'drought_walker' && state.lanes[lane].waterLevel === 0
-          ? unit.atk + 2
-          : unit.atk;
       const targetLaneObj = state.lanes[intent.targetLane];
+      const atkVal = getEnemyEffectiveAtk(unit, targetLaneObj);
       const targetSlot = targetLaneObj.playerSlots.downstream
         ? 'downstream'
         : targetLaneObj.playerSlots.upstream
@@ -272,10 +287,17 @@ export function executeEnemyTurn(state, events, enemyCatalog = []) {
       state.nextTurnCostModifier = (state.nextTurnCostModifier || 0) + intent.value;
       events.push({ type: 'PRICE_RAISED', amount: intent.value });
     } else if (intent.type === 'summon') {
-      const pos = findEmptyEnemySlot(state, intent.targetLane);
-      const def = enemyMap.get(intent.enemyId);
-      if (pos && def) {
-        summonEnemyInSlot(state, def, pos.lane, pos.slot, events);
+      if (
+        intent.enemyId === 'merchant_mercenary' &&
+        countEnemiesById(state, 'merchant_mercenary') >= 2
+      ) {
+        events.push({ type: 'SUMMON_CAPPED', enemyId: intent.enemyId });
+      } else {
+        const pos = findEmptyEnemySlot(state, intent.targetLane);
+        const def = enemyMap.get(intent.enemyId);
+        if (pos && def) {
+          summonEnemyInSlot(state, def, pos.lane, pos.slot, events);
+        }
       }
     } else if (intent.type === 'three_blade_split') {
       for (const l of LANES) {
