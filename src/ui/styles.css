@@ -1685,6 +1685,45 @@ body {
 #stage.stage-mobile-landscape .hand-row .card .card-text { font-size: 12px; line-height: 1.2; padding: 2px 4px; }
 #stage.stage-mobile-landscape .hand-row .card .card-stats { font-size: 12px; }
 
+/* Home Share Modal */
+.share-modal {
+  max-width: 560px;
+}
+.share-platform-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+  width: 100%;
+}
+.share-btn {
+  color: #fff !important;
+  border-color: rgba(0, 0, 0, 0.25);
+  font-weight: bold;
+  text-shadow: var(--light-outline);
+  min-height: 42px;
+}
+.share-line { background: #06c755; }
+.share-fb { background: #1877f2; }
+.share-ig { background: linear-gradient(135deg, #f58529 0%, #dd2a7b 55%, #8134af 100%); }
+.share-threads { background: #1c1917; }
+.share-copy-row {
+  display: flex;
+  gap: 8px;
+  width: 100%;
+  align-items: center;
+}
+.share-copy-row input {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1px solid #9c8f7a;
+  border-radius: 6px;
+  background: #fffdf8;
+  font-family: inherit;
+  font-size: 13px;
+  color: #2c2721;
+}
+
 
 
 

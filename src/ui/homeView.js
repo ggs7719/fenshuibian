@@ -26,8 +26,15 @@ export function mountHomeView(
   const collectedCount = (unlockProgress?.collectedCards || []).length;
   const stats = unlockProgress?.stats || { runs: 0, wins: 0, bestLayer: 0 };
 
-  let modalMode = null; // 'profiles' | 'backup' | null
+  let modalMode = null; // 'profiles' | 'backup' | 'share' | null
   let backupMsg = '';
+  let shareMsg = '';
+
+  const SHARE_URL = 'https://ggs7719.github.io/fenshuibian/';
+  const SHARE_TEXT = '我正在玩水墨水利策略卡牌遊戲《分水汴》！快來一起引水抗旱、調度三渠！';
+  const encodedShareUrl = encodeURIComponent(SHARE_URL);
+  const encodedShareText = encodeURIComponent(SHARE_TEXT);
+  const encodedShareFull = encodeURIComponent(`${SHARE_TEXT}\n${SHARE_URL}`);
 
   function render() {
     stageEl.innerHTML = `
@@ -104,6 +111,7 @@ export function mountHomeView(
               target="_blank"
               rel="noopener noreferrer"
             >意見回饋</a>
+            <button class="btn" id="btn-share-game">分享遊戲</button>
           </div>
         </div>
 
@@ -148,7 +156,47 @@ export function mountHomeView(
             </div>
           </div>
         `
-              : ''
+              : modalMode === 'share'
+                ? `
+          <div class="overlay">
+            <div class="modal modal-wide share-modal">
+              <h3>分享《分水汴》給好友</h3>
+              <p class="muted">${SHARE_TEXT}</p>
+              <div class="share-platform-grid">
+                <a
+                  class="btn share-btn share-line"
+                  id="btn-share-line"
+                  href="https://social-plugins.line.me/lineit/share?url=${encodedShareUrl}&text=${encodedShareText}"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >LINE 分享</a>
+                <a
+                  class="btn share-btn share-fb"
+                  id="btn-share-fb"
+                  href="https://www.facebook.com/sharer/sharer.php?u=${encodedShareUrl}&quote=${encodedShareText}"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >Facebook 分享</a>
+                <button class="btn share-btn share-ig" id="btn-share-ig">Instagram 分享</button>
+                <a
+                  class="btn share-btn share-threads"
+                  id="btn-share-threads"
+                  href="https://www.threads.net/intent/post?text=${encodedShareFull}"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >Threads 分享</a>
+              </div>
+              <div class="share-copy-row">
+                <input type="text" id="share-url-input" value="${SHARE_URL}" readonly />
+                <button class="btn primary" id="btn-copy-share-link">複製連結</button>
+                ${typeof navigator !== 'undefined' && typeof navigator.share === 'function' ? '<button class="btn" id="btn-native-share">系統分享</button>' : ''}
+              </div>
+              ${shareMsg ? `<div class="event-result">${shareMsg}</div>` : ''}
+              <button class="btn" id="btn-close-home-modal">關閉</button>
+            </div>
+          </div>
+        `
+                : ''
         }
       </div>
     `;
@@ -162,6 +210,39 @@ export function mountHomeView(
       modalMode = 'backup';
       backupMsg = '';
       render();
+    });
+    stageEl.querySelector('#btn-share-game')?.addEventListener('click', () => {
+      modalMode = 'share';
+      shareMsg = '';
+      render();
+    });
+    const copyShareText = async (text, okMessage) => {
+      try {
+        if (navigator.clipboard?.writeText) {
+          await navigator.clipboard.writeText(text);
+        }
+        shareMsg = okMessage;
+      } catch {
+        shareMsg = '請手動複製上方連結進行分享。';
+      }
+      render();
+    };
+    stageEl.querySelector('#btn-share-ig')?.addEventListener('click', async () => {
+      await copyShareText(
+        `${SHARE_TEXT}\n${SHARE_URL}`,
+        '已複製分享文案與連結！開啟 Instagram 後可於貼文或限時動態貼上。'
+      );
+      window.open('https://www.instagram.com/', '_blank', 'noopener,noreferrer');
+    });
+    stageEl.querySelector('#btn-copy-share-link')?.addEventListener('click', () => {
+      copyShareText(`${SHARE_TEXT}\n${SHARE_URL}`, '已複製遊戲分享文案與連結！');
+    });
+    stageEl.querySelector('#btn-native-share')?.addEventListener('click', async () => {
+      try {
+        await navigator.share({ title: '分水汴', text: SHARE_TEXT, url: SHARE_URL });
+      } catch {
+        // User cancelled native share sheet
+      }
     });
     stageEl.querySelector('#btn-close-home-modal')?.addEventListener('click', () => {
       modalMode = null;
