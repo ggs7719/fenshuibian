@@ -1,3 +1,5 @@
+import { getStageAmbientHtml } from './ambientLayer.js';
+
 export function mountHomeView(
   stageEl,
   {
@@ -16,6 +18,7 @@ export function mountHomeView(
 
   stageEl.innerHTML = `
     <div class="screen-root home-root">
+      ${getStageAmbientHtml()}
       <div class="home-top-utils">
         <span class="home-version">v${appVersion}｜流水號 ${buildSerial}</span>
         <button class="btn" id="btn-home-mute">${muted ? '靜音中' : '音效：開'}</button>

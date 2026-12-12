@@ -14,6 +14,7 @@ import {
   saveSettings
 } from '../engine/index.js';
 import { playBattleEvents } from './animations.js';
+import { getStageAmbientHtml } from './ambientLayer.js';
 import { soundManager } from './audio.js';
 import { renderCardArtHtml, renderRarityGemHtml } from './cardArt.js';
 
@@ -327,6 +328,7 @@ export function mountBattleView(stageEl, initialState, onBattleEnd, onStateChang
 
     stageEl.innerHTML = `
       <div class="battle-root">
+        ${getStageAmbientHtml()}
         <header class="top-bar">
           <div class="title">《分水汴》</div>
           <div class="turn-info">第 ${state.turn} 回合</div>

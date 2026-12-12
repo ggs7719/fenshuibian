@@ -30,6 +30,7 @@ import { mountRewardView } from './ui/rewardView.js';
 import { initStageScaling } from './ui/scale.js';
 import { mountShopView } from './ui/shopView.js';
 import { mountSummaryView } from './ui/summaryView.js';
+import { mountAmbientLayer } from './ui/ambientLayer.js';
 import { soundManager } from './ui/audio.js';
 import { initCardInspector } from './ui/cardInspectModal.js';
 import { showDeckEditorModal } from './ui/deckEditorModal.js';
@@ -38,9 +39,10 @@ import { showUnlockModal } from './ui/unlockModal.js';
 
 const stageEl = document.getElementById('stage');
 initStageScaling(stageEl);
+mountAmbientLayer(stageEl);
 initCardInspector(stageEl, cardsData.cards, enemiesData.enemies);
 stageEl.style.backgroundImage =
-  "linear-gradient(rgba(246, 240, 228, 0.78), rgba(235, 226, 206, 0.85)), url('./assets/bg_linbian.jpg')";
+  "linear-gradient(rgba(246, 240, 228, 0.68), rgba(235, 226, 206, 0.78)), url('./assets/bg_linbian.jpg')";
 stageEl.style.backgroundSize = 'cover';
 stageEl.style.backgroundPosition = 'center';
 
