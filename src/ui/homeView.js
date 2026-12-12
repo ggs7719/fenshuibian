@@ -97,6 +97,13 @@ export function mountHomeView(
             <button class="btn primary" id="btn-start-run">開始新局</button>
             <button class="btn" id="btn-open-codex">卡牌圖鑑</button>
             <button class="btn" id="btn-test-unlock" title="測試解鎖翻卡特效">預覽解鎖特效</button>
+            <a
+              class="btn feedback-link-btn"
+              id="btn-feedback"
+              href="https://docs.google.com/forms/d/e/1FAIpQLSedq2Cp8nI4wCMNOsW0p8GCqR5vXiDSqhmccmct38XEcQdkEg/viewform"
+              target="_blank"
+              rel="noopener noreferrer"
+            >意見回饋</a>
           </div>
         </div>
 
