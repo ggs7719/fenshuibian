@@ -33,32 +33,39 @@ body {
 #portrait-warning {
   display: none;
   position: fixed;
-  inset: 0;
-  background: rgba(20, 18, 16, 0.94);
+  bottom: 12px;
+  left: 50%;
+  transform: translateX(-50%);
   color: #f4efe2;
   z-index: 9999;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
 }
 
 .portrait-box {
-  padding: 28px 36px;
-  border: 2px solid #c6922c;
-  border-radius: 10px;
-  background: #231f1b;
+  padding: 8px 14px;
+  border: 1px solid #c6922c;
+  border-radius: 8px;
+  background: rgba(35, 31, 27, 0.92);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  white-space: nowrap;
 }
 
-.portrait-seal {
-  font-family: "Ma Shan Zheng", "Noto Serif TC", serif;
-  font-size: 36px;
-  color: #c6922c;
-  margin-bottom: 10px;
+.portrait-box button {
+  padding: 3px 8px;
+  background: #c6922c;
+  color: #1e1b18;
+  border: none;
+  border-radius: 4px;
+  font-family: inherit;
+  font-weight: bold;
+  cursor: pointer;
 }
 
-@media (orientation: portrait) and (max-width: 900px) {
+@media (orientation: portrait) and (max-width: 640px) {
   #portrait-warning {
-    display: flex;
+    display: block;
   }
 }
 
