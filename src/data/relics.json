@@ -1,0 +1,64 @@
+{
+  "relics": [
+    {
+      "id": "reservoir",
+      "name": "蓄水池",
+      "text": "回合結束未用完的水量保留 1 點到下回合"
+    },
+    {
+      "id": "divert_compass",
+      "name": "分水羅盤",
+      "text": "每場戰鬥第一次分水免費"
+    },
+    {
+      "id": "purify_pearl",
+      "name": "淨水珠",
+      "text": "每場戰鬥開始，隨機一條水道水位 +1"
+    },
+    {
+      "id": "levee_map",
+      "name": "堤防圖",
+      "text": "修渠（休息點）額外回復 3 點生命"
+    },
+    {
+      "id": "intercept_hook",
+      "name": "截流鉤",
+      "text": "敵人截水時，你抽 1 張牌"
+    },
+    {
+      "id": "ticket_pouch",
+      "name": "水票袋",
+      "text": "戰鬥獎勵水票 +25%"
+    },
+    {
+      "id": "lotus_lamp",
+      "name": "蓮花盞",
+      "text": "英雄技能費用 -1（最低 1）"
+    },
+    {
+      "id": "ration_bag",
+      "name": "乾糧袋",
+      "text": "每場戰鬥第一回合多抽 1 張牌"
+    },
+    {
+      "id": "iron_gate_key",
+      "name": "鐵閘鑰匙",
+      "text": "菁英與 Boss 戰開始時，中渠水位為 2"
+    },
+    {
+      "id": "water_gauge",
+      "name": "水位尺",
+      "text": "洪流傷害 +1"
+    },
+    {
+      "id": "water_charm",
+      "name": "避水符",
+      "text": "每場戰鬥英雄第一次受到的傷害 -3"
+    },
+    {
+      "id": "merchant_iou",
+      "name": "商會欠條",
+      "text": "商店所有價格 -20%"
+    }
+  ]
+}

@@ -1,0 +1,230 @@
+{
+  "enemies": [
+    {
+      "id": "water_thief",
+      "name": "偷水賊",
+      "faction": "pirate",
+      "hp": 6,
+      "atk": 2,
+      "keywords": [],
+      "intentCycle": ["attack", "steal_water"],
+      "text": "攻擊→截水（水位最高的水道 -1）"
+    },
+    {
+      "id": "canal_rusher",
+      "name": "衝渠快手",
+      "faction": "pirate",
+      "hp": 5,
+      "atk": 3,
+      "keywords": ["速攻"],
+      "intentCycle": ["attack"],
+      "text": "速攻進場，專打同一水道"
+    },
+    {
+      "id": "pollution_thrower",
+      "name": "污染投手",
+      "faction": "pirate",
+      "hp": 7,
+      "atk": 1,
+      "keywords": [],
+      "intentCycle": ["pollute", "attack"],
+      "text": "污染一條水道→攻擊"
+    },
+    {
+      "id": "merchant_mercenary",
+      "name": "商會傭兵",
+      "faction": "merchant",
+      "hp": 10,
+      "atk": 3,
+      "keywords": [],
+      "intentCycle": ["attack"],
+      "text": "守前排攻擊"
+    },
+    {
+      "id": "hoarder_carter",
+      "name": "囤水車夫",
+      "faction": "merchant",
+      "hp": 8,
+      "atk": 1,
+      "keywords": [],
+      "intentCycle": ["attack", "summon_mercenary"],
+      "text": "每 2 回合召喚 1 名商會傭兵"
+    },
+    {
+      "id": "leech_swarm",
+      "name": "水蛭群",
+      "faction": "pollution",
+      "hp": 6,
+      "atk": 2,
+      "keywords": [],
+      "intentCycle": ["attack_and_heal_core"],
+      "text": "攻擊並回復核心 2 點"
+    },
+    {
+      "id": "drought_walker",
+      "name": "乾涸行者",
+      "faction": "neutral",
+      "hp": 8,
+      "atk": 2,
+      "keywords": ["逆流"],
+      "intentCycle": ["attack"],
+      "text": "所在水道水位 0 時攻擊 +2"
+    },
+    {
+      "id": "iron_gate_guard",
+      "name": "鐵閘守衛",
+      "faction": "merchant",
+      "hp": 14,
+      "atk": 1,
+      "keywords": [],
+      "intentCycle": ["guard"],
+      "text": "不攻擊，所在水道敵方單位受傷 -1"
+    },
+    {
+      "id": "abacus_liu",
+      "name": "算盤劉",
+      "faction": "merchant",
+      "hp": 16,
+      "atk": 2,
+      "keywords": [],
+      "intentCycle": ["attack", "summon_mercenary", "raise_price"],
+      "text": "菁英：每 3 回合漲價（下回合卡費 +1）並召喚傭兵"
+    },
+    {
+      "id": "wave_turner",
+      "name": "浪裡翻",
+      "faction": "pirate",
+      "hp": 14,
+      "atk": 3,
+      "keywords": ["速攻"],
+      "intentCycle": ["steal_water", "switch_lane_attack", "steal_water", "summon_rusher"],
+      "text": "菁英：速攻換水道突襲，截水頻率翻倍"
+    },
+    {
+      "id": "luo_sandao",
+      "name": "截江客・羅三刀",
+      "faction": "pirate",
+      "hp": 36,
+      "atk": 2,
+      "keywords": [],
+      "intentCycle": ["three_blade_split", "sever_river", "summon_lackeys", "breach_charge"],
+      "text": "Boss：三刀分流／截江／召嘍囉／決堤衝鋒；核心 ≤ 12 血狂暴"
+    }
+  ],
+  "encounters": [
+    {
+      "id": "tutorial_thieves",
+      "name": "教學遭遇：偷水賊",
+      "tier": "tutorial",
+      "floors": [1],
+      "coreHp": 12,
+      "units": [
+        { "enemyId": "water_thief", "lane": "north", "slot": "downstream" },
+        { "enemyId": "water_thief", "lane": "south", "slot": "downstream" }
+      ]
+    },
+    {
+      "id": "pirate_raiders",
+      "name": "海盜斥候",
+      "tier": "early",
+      "floors": [2, 3],
+      "coreHp": 14,
+      "units": [
+        { "enemyId": "water_thief", "lane": "north", "slot": "downstream" },
+        { "enemyId": "canal_rusher", "lane": "mid", "slot": "downstream" }
+      ]
+    },
+    {
+      "id": "pirate_ambush",
+      "name": "雙路截流",
+      "tier": "early",
+      "floors": [2, 3],
+      "coreHp": 15,
+      "units": [
+        { "enemyId": "canal_rusher", "lane": "north", "slot": "downstream" },
+        { "enemyId": "water_thief", "lane": "south", "slot": "downstream" }
+      ]
+    },
+    {
+      "id": "toxic_pirates",
+      "name": "濁流盜夥",
+      "tier": "mid",
+      "floors": [4, 5, 6],
+      "coreHp": 17,
+      "units": [
+        { "enemyId": "pollution_thrower", "lane": "mid", "slot": "upstream" },
+        { "enemyId": "leech_swarm", "lane": "mid", "slot": "downstream" },
+        { "enemyId": "water_thief", "lane": "north", "slot": "downstream" }
+      ]
+    },
+    {
+      "id": "merchant_convoy",
+      "name": "商會護衛隊",
+      "tier": "mid",
+      "floors": [4, 5, 6],
+      "coreHp": 18,
+      "units": [
+        { "enemyId": "merchant_mercenary", "lane": "mid", "slot": "downstream" },
+        { "enemyId": "hoarder_carter", "lane": "mid", "slot": "upstream" },
+        { "enemyId": "pollution_thrower", "lane": "south", "slot": "downstream" }
+      ]
+    },
+    {
+      "id": "iron_blockade",
+      "name": "鐵閘封鎖線",
+      "tier": "late",
+      "floors": [7, 8],
+      "coreHp": 21,
+      "units": [
+        { "enemyId": "iron_gate_guard", "lane": "mid", "slot": "downstream" },
+        { "enemyId": "hoarder_carter", "lane": "mid", "slot": "upstream" },
+        { "enemyId": "drought_walker", "lane": "north", "slot": "downstream" }
+      ]
+    },
+    {
+      "id": "mixed_assault",
+      "name": "三渠混戰",
+      "tier": "late",
+      "floors": [7, 8],
+      "coreHp": 22,
+      "units": [
+        { "enemyId": "drought_walker", "lane": "north", "slot": "downstream" },
+        { "enemyId": "merchant_mercenary", "lane": "mid", "slot": "downstream" },
+        { "enemyId": "pollution_thrower", "lane": "south", "slot": "upstream" },
+        { "enemyId": "leech_swarm", "lane": "south", "slot": "downstream" }
+      ]
+    },
+    {
+      "id": "elite_abacus_liu",
+      "name": "菁英：商會帳房・算盤劉",
+      "tier": "elite",
+      "floors": [4, 5, 6, 7, 8],
+      "coreHp": 24,
+      "units": [
+        { "enemyId": "abacus_liu", "lane": "mid", "slot": "upstream" },
+        { "enemyId": "merchant_mercenary", "lane": "mid", "slot": "downstream" }
+      ]
+    },
+    {
+      "id": "elite_wave_turner",
+      "name": "菁英：海盜二當家・浪裡翻",
+      "tier": "elite",
+      "floors": [4, 5, 6, 7, 8],
+      "coreHp": 22,
+      "units": [
+        { "enemyId": "wave_turner", "lane": "north", "slot": "downstream" },
+        { "enemyId": "water_thief", "lane": "south", "slot": "downstream" }
+      ]
+    },
+    {
+      "id": "boss_luo_sandao",
+      "name": "Boss：截江客・羅三刀",
+      "tier": "boss",
+      "floors": [10],
+      "coreHp": 36,
+      "units": [
+        { "enemyId": "luo_sandao", "lane": "mid", "slot": "upstream" }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,72 @@
+{
+  "events": [
+    {
+      "id": "dry_well",
+      "title": "乾井",
+      "description": "路旁一口枯井井壁龜裂，井底似乎閃著微光。",
+      "options": [
+        {
+          "id": "repair_well",
+          "label": "花 20 水票修井 → 獲得遺物「淨水珠」",
+          "costTickets": 20
+        },
+        {
+          "id": "explore_well",
+          "label": "下井探查 → 50% 獲得隨機稀有卡，50% 損失 4 點生命",
+          "costTickets": 0
+        }
+      ]
+    },
+    {
+      "id": "merchant_cart",
+      "title": "商會水車",
+      "description": "一輛滿載清水的商會水車停在渠邊，護衛正清點帳冊。",
+      "options": [
+        {
+          "id": "buy_water",
+          "label": "買水：花 30 水票 → 下一場戰鬥起始水量 +2",
+          "costTickets": 30
+        },
+        {
+          "id": "rob_water",
+          "label": "搶水：與商會護衛隊交戰 → 勝利獲得雙倍水票",
+          "costTickets": 0
+        }
+      ]
+    },
+    {
+      "id": "drifting_crate",
+      "title": "漂流木箱",
+      "description": "一個封緊的木箱順著渠水漂來，箱角刻著臨汴商號的印記。",
+      "options": [
+        {
+          "id": "open_crate",
+          "label": "打開木箱 → 50% 獲得隨機 1 張卡，50% 獲得 25 水票",
+          "costTickets": 0
+        },
+        {
+          "id": "release_crate",
+          "label": "放走木箱 → 回復 4 點生命",
+          "costTickets": 0
+        }
+      ]
+    },
+    {
+      "id": "old_keeper",
+      "title": "老守渠人",
+      "description": "白髮蒼蒼的老守渠人坐在閘門邊，正擦拭一把生鏽的鐵鏟。",
+      "options": [
+        {
+          "id": "listen_story",
+          "label": "聽他講古 → 升級牌組中隨機 1 張未升級卡",
+          "costTickets": 0
+        },
+        {
+          "id": "invite_companion",
+          "label": "請他同行 → 牌組加入「老渠主・沈淵」，生命上限 -3",
+          "costTickets": 0
+        }
+      ]
+    }
+  ]
+}

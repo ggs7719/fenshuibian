@@ -1,0 +1,201 @@
+import { renderCardArtHtml } from './cardArt.js';
+
+const SKILL_GLOSSARY = [
+  { key: '順流', desc: '所在水道水位 ≥ 2（暢流／洪流）且未受污染時，觸發或持續獲得此效果。' },
+  { key: '逆流', desc: '所在水道水位 ＝ 0（乾涸）時，觸發或持續獲得此效果。' },
+  { key: '戰吼', desc: '將此單位／建築召喚進戰場時，立即觸發一次該效果。' },
+  { key: '淨化', desc: '解除指定水道的「污染」狀態，恢復正常水位效果並停止扣血。' },
+  { key: '蓄水', desc: '此單位死亡時，立即為我方返還指定數量的水量（可於本回合繼續使用）。' },
+  { key: '沖刷', desc: '當此單位被移動到相鄰水道時，觸發額外效果。' },
+  { key: '遠程', desc: '攻擊不受水道限制，可攻擊任意水道的敵方前排（空渠則打敵方水閘）。' },
+  { key: '保留', desc: '回合結束時不會被自動棄掉，會留在手中直到下回合。' },
+  { key: '速攻', desc: '召喚進場的當回合即可立即攻擊，無須等到下回合。' },
+  { key: '建築卡', desc: '佔據我方 1 個站位格，不能主動攻擊但可被敵人攻擊，並適用該水道的水位效果。' },
+  { key: '乾涸', desc: '水道水位為 0 時的狀態，無水流增益；Boss「決堤衝鋒」會依乾涸水道數造成傷害。' },
+  { key: '洪流', desc: '水位達到上限 3 級，回合結束時對同水道敵方前排造成 2 點傷害（空渠改打水閘 1 點）。' },
+  { key: '不衰減', desc: '此單位在場期間，所在水道於回合結束時不會自動水位 -1。' },
+  { key: '污染', desc: '使該水道的水位效果全部失效，且回合結束時我方在該水道的單位各受 1 點傷害。' }
+];
+
+const FACTION_NAMES = {
+  purifier: '淨水師',
+  neutral: '中立（臨汴市井）',
+  merchant: '商會',
+  pirate: '海盜'
+};
+
+const RARITY_NAMES = {
+  starter: '起始',
+  common: '普通',
+  rare: '稀有',
+  epic: '史詩'
+};
+
+export function showCardInspectModal(parentEl, cardDef, upgraded = false) {
+  if (!cardDef) return;
+  const existing = parentEl.querySelector('.inspect-overlay');
+  if (existing) existing.remove();
+
+  const cost = upgraded && cardDef.upgrade?.cost !== undefined ? cardDef.upgrade.cost : cardDef.cost;
+  const atk = upgraded && cardDef.upgrade?.atk !== undefined ? cardDef.upgrade.atk : cardDef.atk;
+  const hp = upgraded && cardDef.upgrade?.hp !== undefined ? cardDef.upgrade.hp : cardDef.hp;
+
+  // Collect all relevant skill/keyword explanations
+  const matchedSkills = SKILL_GLOSSARY.filter(
+    (item) =>
+      (cardDef.keywords || []).includes(item.key) ||
+      (cardDef.text || '').includes(item.key)
+  );
+
+  const overlay = document.createElement('div');
+  overlay.className = 'overlay inspect-overlay';
+  overlay.innerHTML = `
+    <div class="modal inspect-modal">
+      <div class="inspect-left">
+        <div class="inspect-art-wrap rarity-${cardDef.rarity}">
+          ${renderCardArtHtml(cardDef)}
+        </div>
+        <div class="inspect-meta">
+          <span>勢力：${FACTION_NAMES[cardDef.faction] || cardDef.faction}</span>
+          <span>稀有度：${RARITY_NAMES[cardDef.rarity] || cardDef.rarity}</span>
+        </div>
+      </div>
+
+      <div class="inspect-right">
+        <div class="inspect-title-row">
+          <h3>${cardDef.name}${upgraded ? '＋' : ''}</h3>
+          <span class="inspect-cost">${cost} 水</span>
+        </div>
+        <div class="inspect-type-stats">
+          ${
+            cardDef.type === 'unit'
+              ? `單位卡｜攻擊 ${atk} ／ 生命 ${hp}`
+              : cardDef.type === 'building'
+                ? `建築卡｜攻擊 ${atk ?? 0} ／ 生命 ${hp}`
+                : '法術卡'
+          }
+        </div>
+        <div class="inspect-effect-box">${cardDef.text}</div>
+
+        <div class="inspect-skills">
+          <h4>技能與關鍵字詳解</h4>
+          ${
+            matchedSkills.length === 0
+              ? '<p class="muted">此卡牌無特殊關鍵字效果。</p>'
+              : matchedSkills
+                  .map(
+                    (s) => `
+                <div class="inspect-skill-item">
+                  <strong>【${s.key}】</strong>${s.desc}
+                </div>
+              `
+                  )
+                  .join('')
+          }
+        </div>
+
+        <button class="btn primary" id="btn-close-inspect">關閉（或點擊空白處）</button>
+      </div>
+    </div>
+  `;
+
+  overlay.addEventListener('click', (e) => {
+    if (e.target === overlay || e.target.id === 'btn-close-inspect') {
+      overlay.remove();
+    }
+  });
+
+  parentEl.appendChild(overlay);
+}
+
+export function showEnemyInspectModal(parentEl, enemyDef) {
+  if (!enemyDef) return;
+  const existing = parentEl.querySelector('.inspect-overlay');
+  if (existing) existing.remove();
+
+  const INTENT_CYCLE_DESC = {
+    attack: '攻擊：對同水道我方前排（空渠則打英雄）造成等同攻擊力的傷害。',
+    steal_water: '截水：使當前水位最高的水道水位 -1。',
+    pollute: '污染：使一條未受污染的水道陷入污染（水位效果失效，回合結束我方單位扣 1 血）。',
+    summon_mercenary: '召喚傭兵：於水道空位召喚 1 名商會傭兵（10血/3攻）。',
+    summon_rusher: '召喚快手：於水道空位召喚 1 名衝渠快手（5血/3攻）。',
+    raise_price: '漲價：使下回合玩家所有手牌費用 +1。',
+    switch_lane_attack: '換渠突襲：移動至另一條水道並發動攻擊。',
+    attack_and_heal_core: '攻擊並回復：造成傷害同時回復敵方水閘 2 點生命。',
+    guard: '守衛：不主動攻擊，所在水道敵方單位受到的傷害 -1。',
+    three_blade_split: '三刀分流：對三條水道我方前排各造成 2 傷（空渠打英雄 1 傷；狂暴時各 +1）。',
+    sever_river: '截江：將水位最高的水道歸零，羅三刀回復等同被截水位的生命。',
+    summon_lackeys: '召嘍囉：於隨機兩條水道各召喚 1 名偷水賊。',
+    breach_charge: '決堤衝鋒：對英雄造成「乾涸水道數 × 2」點傷害（狂暴時有傷 +1）。'
+  };
+
+  const artId = enemyDef.id === 'luo_sandao' ? '../boss_luosandao' : enemyDef.id;
+  const overlay = document.createElement('div');
+  overlay.className = 'overlay inspect-overlay';
+  overlay.innerHTML = `
+    <div class="modal inspect-modal">
+      <div class="inspect-left">
+        <div class="inspect-art-wrap rarity-rare" style="border-color:#a8322d;">
+          ${renderCardArtHtml({ id: artId, name: enemyDef.name, faction: enemyDef.faction })}
+        </div>
+        <div class="inspect-meta">
+          <span>勢力：${FACTION_NAMES[enemyDef.faction] || enemyDef.faction}</span>
+          <span>類型：敵方單位</span>
+        </div>
+      </div>
+
+      <div class="inspect-right">
+        <div class="inspect-title-row">
+          <h3>${enemyDef.name}</h3>
+          <span class="inspect-cost" style="background:#a8322d;">敵方</span>
+        </div>
+        <div class="inspect-type-stats">基礎攻擊 ${enemyDef.atk} ／ 基礎生命 ${enemyDef.hp}</div>
+        <div class="inspect-effect-box">${enemyDef.text}</div>
+
+        <div class="inspect-skills">
+          <h4>意圖循環與行動詳解</h4>
+          ${(enemyDef.intentCycle || [])
+            .map(
+              (key, i) => `
+            <div class="inspect-skill-item" style="border-left-color:#a8322d;">
+              <strong>第 ${i + 1} 動：</strong>${INTENT_CYCLE_DESC[key] || key}
+            </div>
+          `
+            )
+            .join('')}
+        </div>
+
+        <button class="btn primary" id="btn-close-inspect">關閉（或點擊空白處）</button>
+      </div>
+    </div>
+  `;
+
+  overlay.addEventListener('click', (e) => {
+    if (e.target === overlay || e.target.id === 'btn-close-inspect') {
+      overlay.remove();
+    }
+  });
+
+  parentEl.appendChild(overlay);
+}
+
+export function initCardInspector(stageEl, cardCatalog, enemyCatalog = []) {
+  const cardMap = new Map(cardCatalog.map((c) => [c.id, c]));
+  const enemyMap = new Map(enemyCatalog.map((e) => [e.id, e]));
+  stageEl.addEventListener('contextmenu', (e) => {
+    const enemyEl = e.target.closest('[data-enemy-id]');
+    if (enemyEl) {
+      e.preventDefault();
+      const enemyDef = enemyMap.get(enemyEl.dataset.enemyId);
+      if (enemyDef) showEnemyInspectModal(stageEl, enemyDef);
+      return;
+    }
+    const el = e.target.closest('[data-card-id]');
+    if (!el) return;
+    e.preventDefault();
+    const def = cardMap.get(el.dataset.cardId);
+    if (!def) return;
+    const upgraded = el.dataset.cardUpgraded === '1';
+    showCardInspectModal(stageEl, def, upgraded);
+  });
+}

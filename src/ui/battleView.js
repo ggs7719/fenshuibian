@@ -1,0 +1,796 @@
+import {
+  LANES,
+  LANE_LABELS,
+  MAX_WATER_LEVEL,
+  canUnitAttack,
+  dispatch,
+  getCardEffectiveCost,
+  getHeroSkillCost,
+  getLegalAttackTargets,
+  getUnitEffectiveAtk,
+  getWaterLevelName,
+  loadSettings,
+  saveSettings
+} from '../engine/index.js';
+import { playBattleEvents } from './animations.js';
+import { soundManager } from './audio.js';
+import { renderCardArtHtml, renderRarityGemHtml } from './cardArt.js';
+
+const KEYWORD_TIPS = {
+  順流: '所在水道水位 ≥ 2 時發動額外效果。',
+  逆流: '所在水道水位 ＝ 0 時發動額外效果。',
+  蓄水: '死亡時返還指定水量。',
+  淨化: '解除水道污染狀態。',
+  遠程: '可攻擊任意水道的敵方前排或核心。',
+  保留: '回合結束時不會被棄掉。',
+  速攻: '召喚當回合即可進行攻擊。',
+  建築卡: '佔據我方站位格，不能攻擊但可被敵人攻擊，適用水位效果。',
+  戰吼: '召喚進場時立即觸發效果。'
+};
+
+const WATER_METER_TIP =
+  '0 乾涸：無效果（逆流發動）｜1 涓流：回合結束我方回復 1｜2 暢流：我方攻擊 +1（順流發動）｜3 洪流：回合結束對敵前排打 2（空渠打核心 1）；每回合結束水位 -1';
+
+function getIntentTooltip(intent) {
+  if (!intent) return '';
+  switch (intent.type) {
+    case 'attack':
+      return `攻擊 ${LANE_LABELS[intent.targetLane]} 我方前排（空渠則打英雄）造成 ${intent.value} 點傷害`;
+    case 'steal_water':
+      return `截水：使 ${LANE_LABELS[intent.targetLane]} 水位 -${intent.value}`;
+    case 'pollute':
+      return `污染：使 ${LANE_LABELS[intent.targetLane]} 水位效果失效並於回合結束扣我方單位 1 血`;
+    case 'summon':
+      return `召喚新敵方單位進 ${LANE_LABELS[intent.targetLane]}（滿格則改召其他水道）`;
+    case 'raise_price':
+      return '漲價：下回合玩家所有手牌費用 +1';
+    case 'switch_lane_attack':
+      return `換渠突襲：移動至 ${LANE_LABELS[intent.targetLane]} 並造成 ${intent.value} 點傷害`;
+    case 'attack_and_heal_core':
+      return `攻擊造成 ${intent.value} 點傷害並回復敵方核心 ${intent.heal} 點生命`;
+    case 'guard':
+      return '守衛：所在水道敵方單位受到傷害 -1';
+    case 'three_blade_split':
+      return `三刀分流：對三條水道我方前排各造成 ${intent.unitDmg} 點傷害（空渠打英雄 ${intent.heroDmg} 點）`;
+    case 'sever_river':
+      return `截江：將 ${LANE_LABELS[intent.targetLane]} 水位歸零，羅三刀回復等同被截水位的生命`;
+    case 'summon_lackeys':
+      return `召嘍囉：於 ${(intent.targetLanes || []).map((l) => LANE_LABELS[l]).join('、')} 各召喚 1 名偷水賊`;
+    case 'breach_charge':
+      return `決堤衝鋒：對英雄造成「乾涸水道數 × 2${intent.bonus ? ' + 1' : ''}」點傷害（三渠有水則無傷）`;
+    default:
+      return intent.label || '';
+  }
+}
+
+const SOURCE_LABELS = {
+  combat: '戰鬥攻擊',
+  unit_attack: '單位攻擊',
+  enemy_attack: '敵方攻擊',
+  flood: '洪流結算',
+  flood_priest: '洪流祭司',
+  pollution: '污染扣血',
+  trickle: '涓流回血',
+  hero_skill: '英雄技能淨渠',
+  spell: '法術效果',
+  boss_split: '三刀分流',
+  breach_charge: '決堤衝鋒',
+  sever_river: '截江回血',
+  reservoir_keyword: '蓄水返還',
+  master_purifier: '清渠大師'
+};
+
+function hasAnyPlayerAction(state) {
+  if (state.result) return false;
+  if (state.pendingDiscard > 0) return true;
+
+  // Can divert water?
+  const canDivert =
+    (state.water >= 1 || state.freeDivertsLeft > 0) &&
+    LANES.some((l) => state.lanes[l].waterLevel < MAX_WATER_LEVEL);
+  if (canDivert) return true;
+
+  // Can use hero skill?
+  if (!state.hero.skillUsedThisTurn && state.water >= getHeroSkillCost(state)) {
+    return true;
+  }
+
+  // Can any unit attack?
+  for (const lane of LANES) {
+    const laneObj = state.lanes[lane];
+    for (const slot of ['downstream', 'upstream']) {
+      if (canUnitAttack(laneObj.playerSlots[slot], laneObj)) {
+        return true;
+      }
+    }
+  }
+
+  // Can play any card in hand?
+  const hasEmptySlot = LANES.some(
+    (l) => !state.lanes[l].playerSlots.downstream || !state.lanes[l].playerSlots.upstream
+  );
+  const hasEnemyUnit = LANES.some(
+    (l) => state.lanes[l].enemySlots.downstream || state.lanes[l].enemySlots.upstream
+  );
+  for (const card of state.hand) {
+    if (getCardEffectiveCost(state, card) > state.water) continue;
+    if ((card.type === 'unit' || card.type === 'building') && !hasEmptySlot) continue;
+    if (
+      card.type === 'spell' &&
+      card.effects.some((e) => e.target === 'enemy_unit') &&
+      !hasEnemyUnit
+    ) {
+      continue;
+    }
+    return true;
+  }
+
+  return false;
+}
+
+function formatLogEvents(turn, events) {
+  const lines = [];
+  for (const ev of events) {
+    switch (ev.type) {
+      case 'CARD_PLAYED':
+        lines.push(`[第${turn}回] 出牌（花費 ${ev.cost} 水）`);
+        break;
+      case 'UNIT_SUMMONED':
+        lines.push(
+          `[第${turn}回] ${ev.side === 'player' ? '我方' : '敵方'}召喚「${ev.name}」進駐 ${LANE_LABELS[ev.lane]}`
+        );
+        break;
+      case 'WATER_DIVERTED':
+        lines.push(
+          `[第${turn}回] ${LANE_LABELS[ev.lane]} 分水${ev.free ? '（免費）' : '（-1水）'} → 水位 ${ev.newLevel}`
+        );
+        break;
+      case 'WATER_LEVEL_CHANGED':
+        lines.push(`[第${turn}回] ${LANE_LABELS[ev.lane]} 水位變化：${ev.from} → ${ev.to}`);
+        break;
+      case 'HERO_SKILL_USED':
+        lines.push(`[第${turn}回] 沈清施放「淨渠」於 ${LANE_LABELS[ev.lane]}（花費 ${ev.cost} 水）`);
+        break;
+      case 'UNIT_ATTACKED':
+        lines.push(`[第${turn}回] ${LANE_LABELS[ev.lane]} 我方單位攻擊 → 預估傷害 ${ev.damage}`);
+        break;
+      case 'FLOOD_TRIGGERED':
+        lines.push(
+          `[第${turn}回] ${LANE_LABELS[ev.lane]} 洪流結算 → 對${ev.targetType === 'core' ? '敵方水閘' : '敵方前排'}造成 ${ev.amount} 傷`
+        );
+        break;
+      case 'UNIT_DAMAGED':
+        lines.push(
+          `[第${turn}回] ${LANE_LABELS[ev.lane]} ${ev.side === 'player' ? '我方' : '敵方'}單位受傷 -${ev.amount}（${SOURCE_LABELS[ev.source] || ev.source}），剩 ${ev.remainingHp} 血`
+        );
+        break;
+      case 'UNIT_HEALED':
+        lines.push(
+          `[第${turn}回] ${LANE_LABELS[ev.lane]} ${ev.side === 'player' ? '我方' : '敵方'}單位回復 +${ev.amount}（${SOURCE_LABELS[ev.source] || ev.source}），現 ${ev.remainingHp} 血`
+        );
+        break;
+      case 'CORE_DAMAGED':
+        lines.push(
+          `[第${turn}回] 敵方水閘受傷 -${ev.amount}（${SOURCE_LABELS[ev.source] || ev.source}），剩 ${ev.remainingHp} 血`
+        );
+        break;
+      case 'HERO_DAMAGED':
+        lines.push(
+          `[第${turn}回] 沈清受傷 -${ev.amount}（${SOURCE_LABELS[ev.source] || ev.source}），剩 ${ev.remainingHp} 血`
+        );
+        break;
+      case 'HERO_HEALED':
+        lines.push(`[第${turn}回] 沈清回復 +${ev.amount} 血，現 ${ev.remainingHp} 血`);
+        break;
+      case 'LANE_POLLUTED':
+        lines.push(`[第${turn}回] ${LANE_LABELS[ev.lane]} 遭到污染（水位效果失效，回合末扣我方 1 血）`);
+        break;
+      case 'LANE_CLEANSED':
+        lines.push(`[第${turn}回] ${LANE_LABELS[ev.lane]} 已淨化，恢復正常水流`);
+        break;
+      case 'WATER_GAINED':
+        lines.push(`[第${turn}回] 獲得 +${ev.amount} 點水量（${SOURCE_LABELS[ev.source] || ev.source}）`);
+        break;
+      case 'UNIT_DIED':
+        lines.push(`[第${turn}回] ${LANE_LABELS[ev.lane]} ${ev.side === 'player' ? '我方' : '敵方'}單位陣亡`);
+        break;
+      case 'PRICE_RAISED':
+        lines.push(`[第${turn}回] 算盤劉漲價：下回合所有手牌費用 +${ev.amount}`);
+        break;
+      case 'TURN_STARTED':
+        lines.push(`--- 第 ${ev.turn} 回合開始（水量 ${ev.water}） ---`);
+        break;
+      default:
+        break;
+    }
+  }
+  return lines;
+}
+
+export function mountBattleView(stageEl, initialState, onBattleEnd, onStateChange) {
+  let state = initialState;
+  let selection = null;
+  let viewingPile = null; // 'draw' | 'discard' | 'all' | null
+  let logExpanded = false;
+  const battleLog = [`--- 第 ${state.turn} 回合開始（水量 ${state.water}） ---`];
+  let statusMsg = '請出牌、分水或點擊已就緒的單位進行攻擊。';
+
+  if (onStateChange) onStateChange(state);
+
+  function handleAction(action) {
+    try {
+      const turnBefore = state.turn;
+      const res = dispatch(state, action);
+      state = res.state;
+      selection = null;
+      const newLines = formatLogEvents(turnBefore, res.events);
+      if (newLines.length > 0) {
+        battleLog.push(...newLines);
+      }
+      statusMsg = formatEventsSummary(res.events) || statusMsg;
+      if (state.pendingDiscard > 0) {
+        statusMsg = `請點選 ${state.pendingDiscard} 張手牌棄掉。`;
+      }
+      if (onStateChange) onStateChange(state);
+      render();
+      const settings = loadSettings();
+      playBattleEvents(stageEl, res.events, settings.fastEnemyTurn);
+    } catch (err) {
+      statusMsg = `無法執行：${err.message}`;
+      render();
+    }
+  }
+
+  function formatEventsSummary(events) {
+    if (!events.length) return '';
+    const ended = events.find((e) => e.type === 'BATTLE_ENDED');
+    if (ended) {
+      return ended.result === 'victory' ? '擊破敵方水閘，勝利！' : '英雄生命歸零，戰敗！';
+    }
+    const turnStarted = events.find((e) => e.type === 'TURN_STARTED');
+    if (turnStarted) {
+      return `第 ${turnStarted.turn} 回合開始，獲得 ${turnStarted.water} 點水量`;
+    }
+    const diverted = events.find((e) => e.type === 'WATER_DIVERTED');
+    if (diverted) {
+      return `${LANE_LABELS[diverted.lane]} 分水完成，水位 ${diverted.newLevel}`;
+    }
+    const skill = events.find((e) => e.type === 'HERO_SKILL_USED');
+    if (skill) {
+      return `施放「淨渠」淨化 ${LANE_LABELS[skill.lane]}`;
+    }
+    const attacked = events.find((e) => e.type === 'UNIT_ATTACKED');
+    if (attacked) {
+      return `單位攻擊造成 ${attacked.damage} 點傷害`;
+    }
+    const summoned = events.find((e) => e.type === 'UNIT_SUMMONED');
+    if (summoned) {
+      return `召喚「${summoned.name}」至 ${LANE_LABELS[summoned.lane]}`;
+    }
+    const played = events.find((e) => e.type === 'CARD_PLAYED');
+    if (played) {
+      return '已施放法術牌。';
+    }
+    return '';
+  }
+
+  function getCardTargetMode(card) {
+    if (card.type === 'unit' || card.type === 'building') return 'empty_player_slot';
+    const eff = card.effects[0];
+    if (!eff) return 'none';
+    if (eff.target === 'selected_lane' || eff.target === 'selected_lane_friendly_units') {
+      return 'lane';
+    }
+    if (eff.type === 'water_level_two_lanes') return 'two_lanes';
+    if (eff.target === 'enemy_unit') return 'enemy_unit';
+    if (eff.target === 'hero_or_friendly_unit') return 'hero_or_friendly_unit';
+    return 'none'; // global spell (e.g. 淨化之雨, 分水令, 萬渠歸一)
+  }
+
+  function render() {
+    const selectedCard = selection?.mode === 'card' ? state.hand[selection.handIndex] : null;
+    const cardTargetMode = selectedCard ? getCardTargetMode(selectedCard) : null;
+    const legalAttackTargets =
+      selection?.mode === 'attack'
+        ? getLegalAttackTargets(state, selection.lane, selection.slot)
+        : [];
+
+    const isHeroTargetable = cardTargetMode === 'hero_or_friendly_unit';
+    const isCoreTargetable = legalAttackTargets.some((t) => t.type === 'enemy_core');
+    const heroSkillCost = getHeroSkillCost(state);
+    const canDivertFree = state.freeDivertsLeft > 0;
+    const settings = loadSettings();
+    const shouldHighlightEndTurn = !state.result && !hasAnyPlayerAction(state);
+
+    stageEl.innerHTML = `
+      <div class="battle-root">
+        <header class="top-bar">
+          <div class="title">《分水汴》</div>
+          <div class="turn-info">第 ${state.turn} 回合</div>
+          <div class="status-msg">${statusMsg}</div>
+          ${state.cardCostModifier > 0 ? `<div class="price-raise-tag">漲價：本回卡費 +${state.cardCostModifier}</div>` : ''}
+          ${canDivertFree ? `<div class="free-divert-tag">免費分水剩 ${state.freeDivertsLeft} 次</div>` : ''}
+          <button class="btn ${logExpanded ? 'primary' : ''}" id="btn-toggle-log">戰況紀錄 (${battleLog.length}) ${logExpanded ? '▴' : '▾'}</button>
+          <button class="btn" id="btn-toggle-speed" title="切換敵方回合動畫速度">${settings.fastEnemyTurn ? '敵回：加速' : '敵回：正常'}</button>
+          <button class="btn" id="btn-toggle-mute" title="切換音效靜音">${settings.muted ? '靜音中' : '音效開'}</button>
+          <button class="btn" data-view-pile="all">牌組 (${state.drawPile.length + state.hand.length + state.discardPile.length})</button>
+        </header>
+
+        ${
+          logExpanded
+            ? `
+          <div class="battle-log-drawer">
+            <div class="log-drawer-header">
+              <strong>戰況計算過程紀錄</strong>
+              <button class="btn" id="btn-close-log">收合</button>
+            </div>
+            <div class="log-drawer-body">
+              ${battleLog
+                .slice()
+                .reverse()
+                .map((line) => `<div class="log-line">${line}</div>`)
+                .join('')}
+            </div>
+          </div>
+        `
+            : ''
+        }
+
+        <div class="arena">
+          <aside class="side-panel hero-panel ${isHeroTargetable ? 'targetable' : ''}" data-hero-target>
+            <div class="panel-label">我方水庫（英雄）</div>
+            <img class="hero-portrait" src="./assets/hero_shenqing.jpg" alt="${state.hero.name}" />
+            <div class="entity-name">${state.hero.name}</div>
+            <div class="hp-bar">生命：${state.hero.hp} / ${state.hero.maxHp}</div>
+            <div class="water-pool">水量：<span>${state.water}</span> / ${state.maxWater}</div>
+            <button
+              class="btn hero-skill-btn ${selection?.mode === 'hero_skill' ? 'selected' : ''}"
+              data-hero-skill
+              ${state.hero.skillUsedThisTurn || state.water < heroSkillCost || state.result || state.pendingDiscard > 0 ? 'disabled' : ''}
+            >
+              淨渠 (${heroSkillCost}水)${state.hero.skillUsedThisTurn ? ' [已用]' : ''}
+            </button>
+            <div class="hint-small">淨化一條水道並回復該渠我方單位 1 血</div>
+          </aside>
+
+          <main class="lanes-container">
+            ${LANES.map((lane) => {
+              const laneObj = state.lanes[lane];
+              const isLaneTargetable =
+                cardTargetMode === 'lane' ||
+                cardTargetMode === 'two_lanes' ||
+                selection?.mode === 'hero_skill';
+              const isPickedFirstLane =
+                selection?.mode === 'card' && selection.pickedLanes?.includes(lane);
+              return `
+                <div class="lane-row water-lv-${laneObj.waterLevel} ${laneObj.polluted ? 'polluted' : ''} ${isLaneTargetable ? 'lane-targetable' : ''} ${isPickedFirstLane ? 'selected' : ''}" data-lane="${lane}">
+                  <div class="lane-controls">
+                    <div class="lane-name">${LANE_LABELS[lane]}</div>
+                    <div class="water-meter" title="${WATER_METER_TIP}">
+                      ${[1, 2, 3]
+                        .map((lv) => `<span class="pip ${laneObj.waterLevel >= lv ? 'filled' : ''}"></span>`)
+                        .join('')}
+                      <span class="water-num">${laneObj.waterLevel}/3 (${getWaterLevelName(laneObj.waterLevel)})</span>
+                    </div>
+                    ${laneObj.polluted ? '<div class="polluted-tag">污染</div>' : ''}
+                    <button
+                      class="btn divert-btn"
+                      data-divert="${lane}"
+                      ${(state.water < 1 && !canDivertFree) || laneObj.waterLevel >= MAX_WATER_LEVEL || state.result || state.pendingDiscard > 0 ? 'disabled' : ''}
+                    >
+                      ${canDivertFree ? '分水 (免費)' : '分水 (-1水)'}
+                    </button>
+                  </div>
+
+                  <div class="slots-group player-slots">
+                    ${['upstream', 'downstream']
+                      .map((slot) => renderPlayerSlot(lane, slot, laneObj, cardTargetMode))
+                      .join('')}
+                  </div>
+
+                  <div class="lane-divider">→</div>
+
+                  <div class="slots-group enemy-slots">
+                    ${['downstream', 'upstream']
+                      .map((slot) => renderEnemySlot(lane, slot, laneObj, legalAttackTargets, cardTargetMode))
+                      .join('')}
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </main>
+
+          <aside class="side-panel core-panel ${isCoreTargetable ? 'targetable' : ''}" data-core-target>
+            <div class="panel-label">敵方目標</div>
+            ${
+              Object.values(state.lanes).some(
+                (l) =>
+                  l.enemySlots.downstream?.enemyId === 'luo_sandao' ||
+                  l.enemySlots.upstream?.enemyId === 'luo_sandao'
+              )
+                ? '<img class="hero-portrait boss-portrait" src="./assets/boss_luosandao.jpg" alt="羅三刀" />'
+                : ''
+            }
+            <div class="entity-name">${state.enemyCore.name}</div>
+            <div class="hp-bar enemy-hp">生命：${state.enemyCore.hp} / ${state.enemyCore.maxHp}</div>
+          </aside>
+        </div>
+
+        <footer class="bottom-bar">
+          <button class="pile-box pile-btn" data-view-pile="draw" title="點擊查看抽牌堆">抽牌堆<br/><strong>${state.drawPile.length}</strong></button>
+          <div class="hand-row">
+            ${state.hand
+              .map((card, idx) => {
+                const isSelected = selection?.mode === 'card' && selection.handIndex === idx;
+                const isDiscardMode = state.pendingDiscard > 0;
+                const effCost = getCardEffectiveCost(state, card);
+                const affordable = isDiscardMode || (state.water >= effCost && !state.result);
+                const kwTip = (card.keywords || [])
+                  .map((kw) => (KEYWORD_TIPS[kw] ? `${kw}：${KEYWORD_TIPS[kw]}` : kw))
+                  .join('｜');
+                return `
+                  <button
+                    class="card rarity-${card.rarity} type-${card.type} ${isSelected ? 'selected' : ''} ${isDiscardMode ? 'targetable' : ''} ${!affordable ? 'unaffordable' : ''}"
+                    data-card-index="${idx}"
+                    data-card-id="${card.id}"
+                    data-card-upgraded="${card.upgraded ? '1' : '0'}"
+                    title="${kwTip ? `${kwTip}｜` : ''}右鍵查看詳細說明"
+                    ${!affordable ? 'disabled' : ''}
+                  >
+                    ${renderRarityGemHtml(card.rarity)}
+                    <div class="card-top">
+                      <span class="card-cost ${effCost > card.cost ? 'cost-increased' : ''}">${effCost}水</span>
+                      <span class="card-type-badge badge-${card.type}">${card.type === 'unit' ? '單位' : card.type === 'building' ? '建築' : '法術'}</span>
+                    </div>
+                    ${renderCardArtHtml(card)}
+                    <div class="card-name">${card.name}${card.upgraded ? '＋' : ''}</div>
+                    <div class="card-text">${card.text}</div>
+                    <div class="card-stats stats-${card.type}">
+                      ${card.type === 'unit' ? `攻 ${card.atk} ／ 血 ${card.hp}` : card.type === 'building' ? `⛩ 耐久 ${card.hp}` : '✦ 即時法術'}
+                    </div>
+                  </button>
+                `;
+              })
+              .join('')}
+          </div>
+          <button class="pile-box pile-btn" data-view-pile="discard" title="點擊查看棄牌堆">棄牌堆<br/><strong>${state.discardPile.length}</strong></button>
+          <button class="btn end-turn-btn ${shouldHighlightEndTurn ? 'end-turn-highlight' : ''}" data-end-turn ${state.result || state.pendingDiscard > 0 ? 'disabled' : ''}>
+            結束回合${shouldHighlightEndTurn ? '<br/><small>無可執行動作</small>' : ''}
+          </button>
+        </footer>
+
+        ${renderPileModal()}
+
+        ${
+          state.result
+            ? `
+          <div class="overlay">
+            <div class="modal">
+              <h2>${state.result === 'victory' ? '戰鬥勝利！' : '戰鬥失敗'}</h2>
+              <p>${state.result === 'victory' ? '成功擊破敵方水閘。' : '沈清生命歸零。'}</p>
+              <button class="btn primary" data-battle-continue>${state.result === 'victory' ? '領取獎勵' : '返回主畫面'}</button>
+            </div>
+          </div>
+        `
+            : ''
+        }
+      </div>
+    `;
+
+    bindEvents();
+  }
+
+  function renderPlayerSlot(lane, slot, laneObj, cardTargetMode) {
+    const unit = laneObj.playerSlots[slot];
+    const slotLabel = slot === 'upstream' ? '上游' : '下游(前)';
+    if (!unit) {
+      const targetable = cardTargetMode === 'empty_player_slot';
+      return `
+        <div class="slot empty ${targetable ? 'targetable' : ''}" data-player-slot="${lane}:${slot}">
+          <span class="slot-label">${slotLabel}</span>
+          <span class="slot-empty-text">空位</span>
+        </div>
+      `;
+    }
+    const ready = canUnitAttack(unit, laneObj) && !state.result && state.pendingDiscard === 0;
+    const isSelected =
+      selection?.mode === 'attack' && selection.lane === lane && selection.slot === slot;
+    const isHealTarget = cardTargetMode === 'hero_or_friendly_unit';
+    const effAtk = getUnitEffectiveAtk(unit, laneObj);
+
+    return `
+      <div
+        class="slot unit player-unit ${ready ? 'ready' : ''} ${isSelected ? 'selected' : ''} ${isHealTarget ? 'targetable' : ''}"
+        data-player-unit="${lane}:${slot}"
+        data-card-id="${unit.cardId}"
+        title="右鍵查看單位詳細說明"
+      >
+        ${renderCardArtHtml({ id: unit.cardId, name: unit.name, faction: 'purifier' })}
+        <div class="unit-name">${unit.name}</div>
+        <div class="unit-stats">${unit.type === 'building' ? '建築' : `攻 ${effAtk}`} / 血 ${unit.hp}/${unit.maxHp}</div>
+        <div class="unit-state">${unit.type === 'building' ? '建築物' : ready ? '可攻擊' : unit.hasAttacked ? '已攻擊' : '整備中'}</div>
+      </div>
+    `;
+  }
+
+  function renderEnemySlot(lane, slot, laneObj, legalAttackTargets, cardTargetMode) {
+    const unit = laneObj.enemySlots[slot];
+    const slotLabel = slot === 'downstream' ? '前排' : '後排';
+    if (!unit) {
+      return `
+        <div class="slot empty enemy-empty">
+          <span class="slot-label">${slotLabel}</span>
+          <span class="slot-empty-text">空位</span>
+        </div>
+      `;
+    }
+    const isAttackTarget = legalAttackTargets.some(
+      (t) => t.type === 'enemy_unit' && t.lane === lane && t.slot === slot
+    );
+    const isSpellTarget = cardTargetMode === 'enemy_unit';
+    const intentText = unit.intent
+      ? `${unit.intent.label}${unit.intent.type === 'steal_water' || unit.intent.type === 'pollute' ? ` (${LANE_LABELS[unit.intent.targetLane]})` : ''}`
+      : '';
+
+    const enemyArtId = unit.enemyId === 'luo_sandao' ? '../boss_luosandao' : unit.enemyId;
+    return `
+      <div
+        class="slot unit enemy-unit ${isAttackTarget || isSpellTarget ? 'targetable' : ''}"
+        data-enemy-unit="${lane}:${slot}"
+        data-enemy-id="${unit.enemyId}"
+        title="${getIntentTooltip(unit.intent)}｜右鍵查看敵人詳情"
+      >
+        <div class="intent-badge" title="${getIntentTooltip(unit.intent)}">${intentText}</div>
+        ${renderCardArtHtml({ id: enemyArtId, name: unit.name, faction: unit.faction || 'pirate' })}
+        <div class="unit-name">${unit.name}</div>
+        <div class="unit-stats">攻 ${unit.atk} / 血 ${unit.hp}/${unit.maxHp}</div>
+      </div>
+    `;
+  }
+
+  function renderPileModal() {
+    if (!viewingPile) return '';
+    const title =
+      viewingPile === 'draw' ? '抽牌堆' : viewingPile === 'discard' ? '棄牌堆' : '本場牌組';
+    const cards =
+      viewingPile === 'draw'
+        ? state.drawPile
+        : viewingPile === 'discard'
+          ? state.discardPile
+          : [...state.drawPile, ...state.hand, ...state.discardPile];
+    return `
+      <div class="overlay">
+        <div class="modal modal-wide">
+          <h3>${title}（共 ${cards.length} 張）</h3>
+          <div class="deck-pick-grid">
+            ${
+              cards.length === 0
+                ? '<p>目前沒有卡牌</p>'
+                : cards
+                    .map(
+                      (c) => `
+                  <div class="pile-card-item" data-card-id="${c.id}" data-card-upgraded="${c.upgraded ? '1' : '0'}" title="右鍵查看詳細說明">
+                    <strong>${c.name}${c.upgraded ? '＋' : ''}</strong> (${c.cost}水)
+                    <div class="pile-card-text">${c.text}</div>
+                  </div>
+                `
+                    )
+                    .join('')
+            }
+          </div>
+          <button class="btn primary" id="btn-close-pile">關閉</button>
+        </div>
+      </div>
+    `;
+  }
+
+  function bindEvents() {
+    stageEl.querySelectorAll('[data-divert]').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        handleAction({ type: 'DIVERT_WATER', lane: btn.dataset.divert });
+      });
+    });
+
+    stageEl.querySelector('[data-hero-skill]')?.addEventListener('click', () => {
+      selection = selection?.mode === 'hero_skill' ? null : { mode: 'hero_skill' };
+      statusMsg = selection ? '請點選要施放「淨渠」的水道。' : '已取消選擇。';
+      render();
+    });
+
+    stageEl.querySelectorAll('[data-lane]').forEach((row) => {
+      row.addEventListener('click', () => {
+        const lane = row.dataset.lane;
+        if (selection?.mode === 'hero_skill') {
+          handleAction({ type: 'USE_HERO_SKILL', lane });
+        } else if (selection?.mode === 'card') {
+          const card = state.hand[selection.handIndex];
+          const mode = getCardTargetMode(card);
+          if (mode === 'lane') {
+            handleAction({
+              type: 'PLAY_CARD',
+              handIndex: selection.handIndex,
+              target: { lane }
+            });
+          } else if (mode === 'two_lanes') {
+            const picked = selection.pickedLanes || [];
+            if (picked.includes(lane)) return;
+            if (picked.length === 0) {
+              selection.pickedLanes = [lane];
+              statusMsg = `已選第 1 條水道（${LANE_LABELS[lane]}），請選第 2 條水道。`;
+              render();
+            } else {
+              handleAction({
+                type: 'PLAY_CARD',
+                handIndex: selection.handIndex,
+                target: { lanes: [picked[0], lane] }
+              });
+            }
+          }
+        }
+      });
+    });
+
+    stageEl.querySelectorAll('[data-card-index]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const idx = Number(btn.dataset.cardIndex);
+        if (state.pendingDiscard > 0) {
+          handleAction({ type: 'DISCARD_CARD', handIndex: idx });
+          return;
+        }
+        const card = state.hand[idx];
+        const mode = getCardTargetMode(card);
+        if (mode === 'none') {
+          handleAction({ type: 'PLAY_CARD', handIndex: idx, target: {} });
+          return;
+        }
+        if (selection?.mode === 'card' && selection.handIndex === idx) {
+          selection = null;
+          statusMsg = '已取消選牌。';
+        } else {
+          selection = { mode: 'card', handIndex: idx, pickedLanes: [] };
+          statusMsg = `已選擇「${card.name}」，請點選高亮目標。`;
+        }
+        render();
+      });
+    });
+
+    stageEl.querySelectorAll('[data-player-slot]').forEach((el) => {
+      el.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (selection?.mode !== 'card') return;
+        const card = state.hand[selection.handIndex];
+        if (getCardTargetMode(card) !== 'empty_player_slot') return;
+        const [lane, slot] = el.dataset.playerSlot.split(':');
+        handleAction({
+          type: 'PLAY_CARD',
+          handIndex: selection.handIndex,
+          target: { lane, slot }
+        });
+      });
+    });
+
+    stageEl.querySelectorAll('[data-player-unit]').forEach((el) => {
+      el.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const [lane, slot] = el.dataset.playerUnit.split(':');
+        if (selection?.mode === 'card') {
+          const card = state.hand[selection.handIndex];
+          if (getCardTargetMode(card) === 'hero_or_friendly_unit') {
+            handleAction({
+              type: 'PLAY_CARD',
+              handIndex: selection.handIndex,
+              target: { type: 'friendly_unit', lane, slot }
+            });
+            return;
+          }
+        }
+        const unit = state.lanes[lane].playerSlots[slot];
+        if (canUnitAttack(unit, state.lanes[lane]) && !state.result && state.pendingDiscard === 0) {
+          if (selection?.mode === 'attack' && selection.lane === lane && selection.slot === slot) {
+            selection = null;
+            statusMsg = '已取消攻擊選擇。';
+          } else {
+            selection = { mode: 'attack', lane, slot };
+            statusMsg = `已選擇「${unit.name}」，請點選高亮敵方目標。`;
+          }
+          render();
+        }
+      });
+    });
+
+    stageEl.querySelector('[data-hero-target]')?.addEventListener('click', () => {
+      if (selection?.mode !== 'card') return;
+      const card = state.hand[selection.handIndex];
+      if (getCardTargetMode(card) !== 'hero_or_friendly_unit') return;
+      handleAction({
+        type: 'PLAY_CARD',
+        handIndex: selection.handIndex,
+        target: { type: 'hero' }
+      });
+    });
+
+    stageEl.querySelectorAll('[data-enemy-unit]').forEach((el) => {
+      el.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const [lane, slot] = el.dataset.enemyUnit.split(':');
+        if (selection?.mode === 'card') {
+          const card = state.hand[selection.handIndex];
+          if (getCardTargetMode(card) === 'enemy_unit') {
+            handleAction({
+              type: 'PLAY_CARD',
+              handIndex: selection.handIndex,
+              target: { type: 'enemy_unit', lane, slot }
+            });
+            return;
+          }
+        }
+        if (selection?.mode === 'attack') {
+          handleAction({
+            type: 'ATTACK',
+            lane: selection.lane,
+            slot: selection.slot,
+            target: { type: 'enemy_unit', lane, slot }
+          });
+        }
+      });
+    });
+
+    stageEl.querySelector('[data-core-target]')?.addEventListener('click', () => {
+      if (selection?.mode !== 'attack') return;
+      handleAction({
+        type: 'ATTACK',
+        lane: selection.lane,
+        slot: selection.slot,
+        target: { type: 'enemy_core' }
+      });
+    });
+
+    stageEl.querySelector('[data-end-turn]')?.addEventListener('click', () => {
+      handleAction({ type: 'END_TURN' });
+    });
+
+    stageEl.querySelector('#btn-toggle-log')?.addEventListener('click', () => {
+      logExpanded = !logExpanded;
+      render();
+    });
+
+    stageEl.querySelector('#btn-close-log')?.addEventListener('click', () => {
+      logExpanded = false;
+      render();
+    });
+
+    stageEl.querySelector('#btn-toggle-speed')?.addEventListener('click', () => {
+      const s = loadSettings();
+      saveSettings({ ...s, fastEnemyTurn: !s.fastEnemyTurn });
+      render();
+    });
+
+    stageEl.querySelector('#btn-toggle-mute')?.addEventListener('click', () => {
+      const s = loadSettings();
+      const nextMuted = !s.muted;
+      saveSettings({ ...s, muted: nextMuted });
+      soundManager.setMuted(nextMuted);
+      if (!nextMuted) soundManager.playWater();
+      render();
+    });
+
+    stageEl.querySelectorAll('[data-view-pile]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        viewingPile = btn.dataset.viewPile;
+        render();
+      });
+    });
+
+    stageEl.querySelector('#btn-close-pile')?.addEventListener('click', () => {
+      viewingPile = null;
+      render();
+    });
+
+    stageEl.querySelector('[data-battle-continue]')?.addEventListener('click', () => {
+      onBattleEnd(state.result, state);
+    });
+  }
+
+  render();
+}
