@@ -659,10 +659,11 @@ body {
 .water-pool span { font-size: 22px; color: #0e5a7a; }
 .hint-small { font-size: 12px; color: #555; line-height: 1.3; }
 
-.lanes-container { flex: 1; display: flex; flex-direction: column; gap: 8px; }
+.lanes-container { flex: 1; display: flex; flex-direction: column; gap: 6px; min-height: 0; }
 
 .lane-row {
   flex: 1;
+  min-height: 0;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -759,8 +760,8 @@ body {
 
 .slot-label { font-size: 11px; color: #777; }
 .slot-empty-text { font-size: 13px; color: #999; }
-.unit { border-style: solid; background: #fffdf8; padding: 4px 6px; gap: 3px; justify-content: space-between; }
-.unit .card-art-box { height: 50px; border: 1px solid #8c7b62; }
+.unit { border-style: solid; background: #fffdf8; padding: 3px 6px; gap: 2px; justify-content: center; min-height: 0; }
+.unit .card-art-box { height: 40px; border: 1px solid #8c7b62; }
 .player-unit { border-color: #2f6f7e; }
 .player-unit.ready { box-shadow: 0 0 0 2px #36a168; cursor: pointer; }
 .enemy-unit { border-color: #a8322d; background: #fff7f6; }
@@ -865,7 +866,7 @@ body {
 
 .codex-grid { padding-top: 10px; }
 .codex-card { height: 205px; padding: 12px 8px 8px; }
-.hand-row .card .card-art-box { height: 58px; border: 1.5px solid #8c7b62; }
+.hand-row .card .card-art-box { height: 48px; border: 1.5px solid #8c7b62; }
 .hand-row .card .card-name {
   font-size: 13px;
   line-height: 1.2;
@@ -879,17 +880,17 @@ body {
 }
 .hand-row .card .card-text {
   font-size: 11px;
-  line-height: 1.25;
+  line-height: 1.2;
   flex: 1;
   background: rgba(231, 223, 209, 0.45);
   border: 1px solid rgba(156, 143, 122, 0.45);
   border-radius: 4px;
-  padding: 3px 5px;
+  padding: 2px 4px;
   display: flex;
   align-items: center;
   justify-content: center;
   text-align: center;
-  overflow: hidden;
+  overflow-y: auto;
 }
 .hand-row .card .card-stats { font-size: 11px; text-align: center; }
 
