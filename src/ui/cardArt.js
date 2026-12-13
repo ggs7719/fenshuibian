@@ -51,6 +51,11 @@ const PAINTED_IDS = new Set([
   'pollution_thrower',
   'hoarder_carter',
   'leech_swarm',
+  'water_thief',
+  'drought_walker',
+  'iron_gate_guard',
+  'abacus_liu',
+  'wave_turner',
   '../boss_luosandao'
 ]);
 
