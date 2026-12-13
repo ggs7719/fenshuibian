@@ -1,5 +1,14 @@
 import { soundManager } from './audio.js';
 
+const LANE_NAMES = { north: '北渠', mid: '中渠', south: '南渠' };
+const ATTACK_INTENTS = new Set([
+  'attack',
+  'switch_lane_attack',
+  'attack_and_heal_core',
+  'three_blade_split',
+  'breach_charge'
+]);
+
 /**
  * Plays <=0.6s DOM animations and sound effects driven purely by Engine events.
  */
@@ -20,6 +29,36 @@ export function playBattleEvents(stageEl, events, fastMode = false) {
       soundManager.playSummon();
     } else if (ev.type === 'UNIT_DIED') {
       soundManager.playDeath();
+      const slotSel =
+        ev.side === 'player'
+          ? `[data-player-slot="${ev.lane}:${ev.slot}"]`
+          : `[data-enemy-slot="${ev.lane}:${ev.slot}"]`;
+      const slotEl = stageEl.querySelector(slotSel);
+      if (slotEl) {
+        slotEl.classList.add('anim-unit-died');
+        spawnFloatingNumber(slotEl, `💀 ${ev.name || '單位'} 陣亡`, 'death');
+        setTimeout(() => slotEl.classList.remove('anim-unit-died'), fastMode ? 450 : 850);
+      }
+      spawnDeathToast(
+        stageEl,
+        `💀 ${LANE_NAMES[ev.lane] || ''} ${ev.side === 'player' ? '我方' : '敵方'}「${ev.name || '單位'}」陣亡！`,
+        ev.side === 'player' ? 'player' : 'enemy'
+      );
+    } else if (ev.type === 'ENEMY_INTENT_EXECUTED') {
+      if (ATTACK_INTENTS.has(ev.intent?.type)) {
+        soundManager.playAttack();
+        const enemyEl = stageEl.querySelector(`[data-enemy-unit="${ev.lane}:${ev.slot}"]`);
+        if (enemyEl) {
+          enemyEl.classList.add('anim-lunge-left');
+          setTimeout(() => enemyEl.classList.remove('anim-lunge-left'), fastMode ? 240 : 440);
+        }
+        const targetLane = ev.intent?.targetLane || ev.lane;
+        const laneEl = stageEl.querySelector(`.lane-row[data-lane="${targetLane}"]`);
+        if (laneEl) {
+          laneEl.classList.add('anim-enemy-strike');
+          setTimeout(() => laneEl.classList.remove('anim-enemy-strike'), fastMode ? 240 : 440);
+        }
+      }
     } else if (ev.type === 'LANE_CLEANSED') {
       soundManager.playCleanse();
       const laneEl = stageEl.querySelector(`.lane-row[data-lane="${ev.lane}"]`);
@@ -87,5 +126,16 @@ function spawnFloatingNumber(anchorEl, text, kind) {
   badge.className = `float-num ${kind}`;
   badge.textContent = text;
   anchorEl.appendChild(badge);
-  setTimeout(() => badge.remove(), 580);
+  setTimeout(() => badge.remove(), kind === 'death' ? 1100 : 580);
+}
+
+function spawnDeathToast(stageEl, message, side) {
+  const host = stageEl.querySelector('.battle-root') || stageEl;
+  const existing = host.querySelector('.death-toast-banner');
+  if (existing) existing.remove();
+  const toast = document.createElement('div');
+  toast.className = `death-toast-banner death-${side}`;
+  toast.textContent = message;
+  host.appendChild(toast);
+  setTimeout(() => toast.remove(), 1800);
 }

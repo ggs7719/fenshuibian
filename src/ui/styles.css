@@ -1724,6 +1724,241 @@ body {
   color: #2c2721;
 }
 
+.home-right-utils {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+/* Edge-to-edge stage in fullscreen or mobile landscape */
+html:fullscreen #stage,
+html:-webkit-full-screen #stage,
+#stage.stage-mobile-landscape {
+  border: none;
+  box-shadow: none;
+}
+
+/* Fullscreen Tutorial Overlay */
+.tutorial-fullscreen-overlay {
+  z-index: 95;
+  padding: 0;
+  background: rgba(20, 17, 14, 0.88);
+}
+
+.tutorial-fullscreen-modal {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  border-radius: 0;
+  border: none;
+  padding: 28px 48px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  background: radial-gradient(ellipse at 50% 35%, #f8f3e8 0%, #efe6d5 68%, #e2d4ba 100%);
+}
+
+.tut-fs-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.tut-fs-tabs {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.tut-fs-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  max-width: 860px;
+  margin: 0 auto;
+  gap: 18px;
+}
+
+.tut-fs-badge {
+  padding: 4px 14px;
+  border-radius: 999px;
+  background: #2f6f7e;
+  color: #fff;
+  font-size: 15px;
+  font-weight: bold;
+}
+
+.tut-fs-title {
+  margin: 0;
+  font-size: 34px;
+  color: #2c2721;
+}
+
+.tut-fs-text {
+  margin: 0;
+  font-size: 22px;
+  line-height: 1.75;
+  color: #2c2721;
+  background: rgba(255, 253, 248, 0.82);
+  border: 2px solid #b5aa95;
+  border-radius: 12px;
+  padding: 24px 30px;
+}
+
+.tut-fs-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.tut-fs-nav {
+  display: flex;
+  gap: 10px;
+}
+
+/* Card Inspect Mini Trigger */
+.inspect-mini-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: rgba(44, 39, 33, 0.78);
+  color: #f8f3e8;
+  font-size: 12px;
+  font-weight: bold;
+  line-height: 1;
+  cursor: pointer;
+  flex-shrink: 0;
+  text-shadow: none;
+}
+
+.inspect-mini-btn:hover {
+  background: #2f6f7e;
+}
+
+.slot-inspect-btn {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  z-index: 4;
+}
+
+/* Mobile & Tablet Fullscreen Card/Enemy Inspect Modal */
+@media (max-width: 1024px), (hover: none) and (pointer: coarse) {
+  .inspect-overlay {
+    padding: 0;
+  }
+  .inspect-modal {
+    width: 100% !important;
+    height: 100% !important;
+    max-width: none !important;
+    max-height: none !important;
+    border-radius: 0 !important;
+    border: none !important;
+    padding: 20px 28px !important;
+    overflow-y: auto;
+  }
+  .inspect-title-row h3 {
+    font-size: 26px;
+  }
+  .inspect-type-stats,
+  .inspect-effect-box,
+  .inspect-skill-item {
+    font-size: 16px;
+    line-height: 1.5;
+  }
+  .inspect-right .btn {
+    font-size: 17px;
+    padding: 10px 18px;
+  }
+}
+
+/* Enemy Attack & Unit Death Animations */
+.anim-lunge-left {
+  animation: lungeLeft 0.38s ease-out;
+  z-index: 6;
+}
+
+@keyframes lungeLeft {
+  0% { transform: translateX(0) scale(1); }
+  35% { transform: translateX(-28px) scale(1.07); box-shadow: 0 0 18px rgba(168, 50, 45, 0.75); }
+  100% { transform: translateX(0) scale(1); }
+}
+
+.anim-enemy-strike {
+  animation: enemyStrikeFlash 0.42s ease-out;
+}
+
+@keyframes enemyStrikeFlash {
+  0% { box-shadow: inset 0 0 0 rgba(168, 50, 45, 0); }
+  30% { box-shadow: inset 0 0 28px rgba(168, 50, 45, 0.55); }
+  100% { box-shadow: inset 0 0 0 rgba(168, 50, 45, 0); }
+}
+
+.anim-unit-died {
+  animation: unitDiedFlash 0.8s ease-out;
+}
+
+@keyframes unitDiedFlash {
+  0% { background: rgba(168, 50, 45, 0.45); border-color: #a8322d; }
+  100% { background: rgba(255, 255, 255, 0.45); }
+}
+
+.float-num.death {
+  color: #fff;
+  background: rgba(138, 28, 24, 0.94);
+  border: 1.5px solid #f5d8d6;
+  padding: 3px 8px;
+  border-radius: 6px;
+  font-size: 14px;
+  white-space: nowrap;
+  z-index: 20;
+  text-shadow: none;
+}
+
+.death-toast-banner {
+  position: absolute;
+  top: 52px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 7px 18px;
+  border-radius: 8px;
+  font-size: 16px;
+  font-weight: bold;
+  z-index: 70;
+  pointer-events: none;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+  animation: toastFade 1.8s ease-out forwards;
+  text-shadow: none;
+}
+
+.death-toast-banner.death-player {
+  background: #8a1c18;
+  color: #fff5f5;
+  border: 2px solid #f5c6c4;
+}
+
+.death-toast-banner.death-enemy {
+  background: #2f5b66;
+  color: #f4fbfd;
+  border: 2px solid #b5e0ea;
+}
+
+@keyframes toastFade {
+  0% { opacity: 0; transform: translate(-50%, -6px); }
+  12% { opacity: 1; transform: translate(-50%, 0); }
+  78% { opacity: 1; transform: translate(-50%, 0); }
+  100% { opacity: 0; transform: translate(-50%, -10px); }
+}
+
 
 
 

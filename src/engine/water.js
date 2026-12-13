@@ -99,7 +99,7 @@ export function damageUnit(state, side, lane, slot, amount, events, source = 'co
 
   if (died) {
     slots[slot] = null;
-    events.push({ type: 'UNIT_DIED', side, lane, slot, unitId: unit.instanceId });
+    events.push({ type: 'UNIT_DIED', side, lane, slot, unitId: unit.instanceId, name: unit.name });
     if (side === 'player') {
       for (const eff of unit.effects || []) {
         if (eff.trigger === 'deathrattle' && eff.type === 'gain_water') {

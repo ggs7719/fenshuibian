@@ -1,4 +1,5 @@
 import { getStageAmbientHtml } from './ambientLayer.js';
+import { isFullscreen, toggleFullscreen, tryEnterFullscreen } from './scale.js';
 
 export function mountHomeView(
   stageEl,
@@ -49,7 +50,10 @@ export function mountHomeView(
               <button class="btn" id="btn-open-backup">進度碼備份</button>
             </div>
           </div>
-          <button class="btn" id="btn-home-mute">${muted ? '靜音中' : '音效：開'}</button>
+          <div class="home-right-utils">
+            <button class="btn" id="btn-home-fullscreen">${isFullscreen() ? '退出全螢幕' : '全螢幕'}</button>
+            <button class="btn" id="btn-home-mute">${muted ? '靜音中' : '音效：開'}</button>
+          </div>
         </div>
 
         <div class="home-header">
@@ -202,6 +206,10 @@ export function mountHomeView(
     `;
 
     stageEl.querySelector('#btn-home-mute')?.addEventListener('click', onToggleMute);
+    stageEl.querySelector('#btn-home-fullscreen')?.addEventListener('click', async () => {
+      await toggleFullscreen();
+      render();
+    });
     stageEl.querySelector('#btn-open-profiles')?.addEventListener('click', () => {
       modalMode = 'profiles';
       render();
@@ -270,10 +278,18 @@ export function mountHomeView(
       }
     });
 
-    stageEl.querySelector('#btn-resume-run')?.addEventListener('click', onResumeRun);
+    stageEl.querySelector('#btn-resume-run')?.addEventListener('click', () => {
+      if (window.matchMedia('(pointer: coarse)').matches) {
+        tryEnterFullscreen();
+      }
+      onResumeRun();
+    });
     stageEl.querySelector('#btn-abandon-saved')?.addEventListener('click', onAbandonSavedRun);
 
     stageEl.querySelector('#btn-start-run').addEventListener('click', () => {
+      if (window.matchMedia('(pointer: coarse)').matches) {
+        tryEnterFullscreen();
+      }
       const raw = stageEl.querySelector('#seed-input').value.trim();
       let seed = Date.now() & 0x7fffffff;
       if (raw) {

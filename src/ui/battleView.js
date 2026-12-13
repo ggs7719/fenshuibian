@@ -17,6 +17,8 @@ import { playBattleEvents } from './animations.js';
 import { getStageAmbientHtml } from './ambientLayer.js';
 import { soundManager } from './audio.js';
 import { renderCardArtHtml, renderRarityGemHtml } from './cardArt.js';
+import { isFullscreen, toggleFullscreen } from './scale.js';
+import { showTutorialOverlay } from './tutorialTips.js';
 
 const KEYWORD_TIPS = {
   順流: '所在水道水位 ≥ 2 時發動額外效果。',
@@ -216,7 +218,9 @@ function formatLogEvents(turn, events) {
         lines.push(`[第${turn}回] 獲得 +${ev.amount} 點水量（${SOURCE_LABELS[ev.source] || ev.source}）`);
         break;
       case 'UNIT_DIED':
-        lines.push(`[第${turn}回] ${LANE_LABELS[ev.lane]} ${ev.side === 'player' ? '我方' : '敵方'}單位陣亡`);
+        lines.push(
+          `[第${turn}回] 💀 ${LANE_LABELS[ev.lane]} ${ev.side === 'player' ? '我方' : '敵方'}「${ev.name || '單位'}」陣亡`
+        );
         break;
       case 'PRICE_RAISED':
         lines.push(`[第${turn}回] 算盤劉漲價：下回合所有手牌費用 +${ev.amount}`);
@@ -343,6 +347,8 @@ export function mountBattleView(stageEl, initialState, onBattleEnd, onStateChang
           ${state.cardCostModifier > 0 ? `<div class="price-raise-tag">漲價：本回卡費 +${state.cardCostModifier}</div>` : ''}
           ${canDivertFree ? `<div class="free-divert-tag">免費分水剩 ${state.freeDivertsLeft} 次</div>` : ''}
           <button class="btn ${logExpanded ? 'primary' : ''}" id="btn-toggle-log">戰況紀錄 (${battleLog.length}) ${logExpanded ? '▴' : '▾'}</button>
+          <button class="btn" id="btn-open-tutorial" title="開啟教學說明">教學</button>
+          <button class="btn" id="btn-battle-fullscreen" title="切換全螢幕">${isFullscreen() ? '退出全螢幕' : '全螢幕'}</button>
           <button class="btn" id="btn-toggle-speed" title="切換敵方回合動畫速度">${settings.fastEnemyTurn ? '敵回：加速' : '敵回：正常'}</button>
           <button class="btn" id="btn-toggle-mute" title="切換音效靜音">${settings.muted ? '靜音中' : '音效開'}</button>
           <button class="btn" data-view-pile="all">牌組 (${state.drawPile.length + state.hand.length + state.discardPile.length})</button>
@@ -495,14 +501,15 @@ export function mountBattleView(stageEl, initialState, onBattleEnd, onStateChang
                     data-card-index="${idx}"
                     data-card-id="${card.id}"
                     data-card-upgraded="${card.upgraded ? '1' : '0'}"
-                    title="${kwTip ? `${kwTip}｜` : ''}右鍵查看詳細說明"
-                    ${!affordable ? 'disabled' : ''}
+                    title="${kwTip ? `${kwTip}｜` : ''}點擊或右鍵查看詳細說明"
+                    data-affordable="${affordable ? '1' : '0'}"
                   >
                     <div class="card-top">
                       <span class="card-cost ${baseCost > card.cost ? 'cost-increased' : hasDiscount ? 'cost-discounted' : ''}">
                         ${hasDiscount ? `${minCost}~${baseCost}水` : `${baseCost}水`}
                       </span>
                       <span class="card-type-badge badge-${card.type}">${card.type === 'unit' ? '單位' : card.type === 'building' ? '建築' : '法術'}</span>
+                      <span class="inspect-mini-btn" data-inspect-btn title="查看完整說明">ⓘ</span>
                     </div>
                     ${renderCardArtHtml(card)}
                     <div class="card-name">${card.name}${card.upgraded ? '＋' : ''}</div>
@@ -574,8 +581,9 @@ export function mountBattleView(stageEl, initialState, onBattleEnd, onStateChang
         class="slot unit player-unit ${ready ? 'ready' : ''} ${isSelected ? 'selected' : ''} ${isHealTarget ? 'targetable' : ''}"
         data-player-unit="${lane}:${slot}"
         data-card-id="${unit.cardId}"
-        title="右鍵查看單位詳細說明"
+        title="右鍵或點 ⓘ 查看單位詳細說明"
       >
+        <span class="inspect-mini-btn slot-inspect-btn" data-inspect-btn title="查看完整說明">ⓘ</span>
         ${renderCardArtHtml({ id: unit.cardId, name: unit.name, faction: 'purifier' })}
         <div class="unit-name">${unit.name}</div>
         <div class="unit-stats">${unit.type === 'building' ? '建築' : `攻 ${effAtk}`} / 血 ${unit.hp}/${unit.maxHp}</div>
@@ -589,7 +597,7 @@ export function mountBattleView(stageEl, initialState, onBattleEnd, onStateChang
     const slotLabel = slot === 'downstream' ? '前排' : '後排';
     if (!unit) {
       return `
-        <div class="slot empty enemy-empty">
+        <div class="slot empty enemy-empty" data-enemy-slot="${lane}:${slot}">
           <span class="slot-label">${slotLabel}</span>
           <span class="slot-empty-text">空位</span>
         </div>
@@ -630,9 +638,10 @@ export function mountBattleView(stageEl, initialState, onBattleEnd, onStateChang
         class="slot unit enemy-unit ${isAttackTarget || isSpellTarget ? 'targetable' : ''}"
         data-enemy-unit="${lane}:${slot}"
         data-enemy-id="${unit.enemyId}"
-        title="${tipText}｜右鍵查看敵人詳情"
+        title="${tipText}｜右鍵或點 ⓘ 查看敵人詳情"
       >
         <div class="intent-badge" title="${tipText}">${intentText}</div>
+        <span class="inspect-mini-btn slot-inspect-btn" data-inspect-btn title="查看敵人詳情">ⓘ</span>
         ${renderCardArtHtml({ id: enemyArtId, name: unit.name, faction: unit.faction || 'pirate' })}
         <div class="unit-name">${unit.name}</div>
         <div class="unit-stats">攻 ${unit.atk} / 血 ${unit.hp}/${unit.maxHp}</div>
@@ -725,6 +734,11 @@ export function mountBattleView(stageEl, initialState, onBattleEnd, onStateChang
 
     stageEl.querySelectorAll('[data-card-index]').forEach((btn) => {
       btn.addEventListener('click', () => {
+        if (btn.dataset.affordable === '0') {
+          statusMsg = '水量不足，無法出牌！';
+          render();
+          return;
+        }
         const idx = Number(btn.dataset.cardIndex);
         if (state.pendingDiscard > 0) {
           handleAction({ type: 'DISCARD_CARD', handIndex: idx });
@@ -850,6 +864,15 @@ export function mountBattleView(stageEl, initialState, onBattleEnd, onStateChang
 
     stageEl.querySelector('#btn-toggle-log')?.addEventListener('click', () => {
       logExpanded = !logExpanded;
+      render();
+    });
+
+    stageEl.querySelector('#btn-open-tutorial')?.addEventListener('click', () => {
+      showTutorialOverlay(stageEl, () => {});
+    });
+
+    stageEl.querySelector('#btn-battle-fullscreen')?.addEventListener('click', async () => {
+      await toggleFullscreen();
       render();
     });
 

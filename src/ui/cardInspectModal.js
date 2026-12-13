@@ -182,20 +182,78 @@ export function showEnemyInspectModal(parentEl, enemyDef) {
 export function initCardInspector(stageEl, cardCatalog, enemyCatalog = []) {
   const cardMap = new Map(cardCatalog.map((c) => [c.id, c]));
   const enemyMap = new Map(enemyCatalog.map((e) => [e.id, e]));
-  stageEl.addEventListener('contextmenu', (e) => {
-    const enemyEl = e.target.closest('[data-enemy-id]');
+
+  function inspectTarget(target) {
+    if (!target) return false;
+    const enemyEl = target.closest('[data-enemy-id]');
     if (enemyEl) {
-      e.preventDefault();
       const enemyDef = enemyMap.get(enemyEl.dataset.enemyId);
-      if (enemyDef) showEnemyInspectModal(stageEl, enemyDef);
+      if (enemyDef) {
+        showEnemyInspectModal(stageEl, enemyDef);
+        return true;
+      }
+    }
+    const cardEl = target.closest('[data-card-id]');
+    if (cardEl) {
+      const def = cardMap.get(cardEl.dataset.cardId);
+      if (def) {
+        showCardInspectModal(stageEl, def, cardEl.dataset.cardUpgraded === '1');
+        return true;
+      }
+    }
+    return false;
+  }
+
+  stageEl.addEventListener('contextmenu', (e) => {
+    if (inspectTarget(e.target)) {
+      e.preventDefault();
+    }
+  });
+
+  // Tap inspect button (ⓘ) or tap non-interactive card items (codex / pile modal)
+  stageEl.addEventListener('click', (e) => {
+    const inspectBtn = e.target.closest('[data-inspect-btn]');
+    if (inspectBtn) {
+      e.stopPropagation();
+      e.preventDefault();
+      inspectTarget(inspectBtn);
       return;
     }
-    const el = e.target.closest('[data-card-id]');
-    if (!el) return;
-    e.preventDefault();
-    const def = cardMap.get(el.dataset.cardId);
-    if (!def) return;
-    const upgraded = el.dataset.cardUpgraded === '1';
-    showCardInspectModal(stageEl, def, upgraded);
+    const passiveCard = e.target.closest('.codex-card[data-card-id], .pile-card-item[data-card-id]');
+    if (passiveCard) {
+      inspectTarget(passiveCard);
+    }
+  });
+
+  // Long-press on mobile/tablet touch screens to open full-screen details
+  let pressTimer = null;
+  let longPressTriggered = false;
+  stageEl.addEventListener(
+    'touchstart',
+    (e) => {
+      if (e.touches.length !== 1) return;
+      const target = e.target.closest('[data-card-id], [data-enemy-id]');
+      if (!target) return;
+      longPressTriggered = false;
+      pressTimer = setTimeout(() => {
+        longPressTriggered = inspectTarget(target);
+      }, 420);
+    },
+    { passive: true }
+  );
+  const cancelLongPress = () => {
+    if (pressTimer) {
+      clearTimeout(pressTimer);
+      pressTimer = null;
+    }
+  };
+  stageEl.addEventListener('touchmove', cancelLongPress, { passive: true });
+  stageEl.addEventListener('touchcancel', cancelLongPress, { passive: true });
+  stageEl.addEventListener('touchend', (e) => {
+    cancelLongPress();
+    if (longPressTriggered) {
+      e.preventDefault();
+      longPressTriggered = false;
+    }
   });
 }
