@@ -252,6 +252,7 @@ export function mountBattleView(stageEl, initialState, onBattleEnd, onStateChang
   let turnStartLogLength = battleLog.length;
   let hasTurnActions = false;
 
+  soundManager.setBgmMode('battle');
   if (onStateChange) onStateChange(state);
 
   function applyStepToDisplayState(displayState, stepEvents, finalState) {
@@ -703,7 +704,7 @@ export function mountBattleView(stageEl, initialState, onBattleEnd, onStateChang
         ${renderCardArtHtml({ id: unit.cardId, name: unit.name, faction: 'purifier' })}
         <div class="unit-name">${unit.name}</div>
         <div class="unit-stats">${unit.type === 'building' ? '建築' : `攻 ${effAtk}`} / 血 ${unit.hp}/${unit.maxHp}</div>
-        <div class="unit-state">${unit.type === 'building' ? '建築物' : ready ? '可攻擊' : unit.hasAttacked ? '已攻擊' : '整備中'}</div>
+        <div class="unit-state">${unit.type === 'building' ? '建築物' : ready ? '可攻擊' : unit.hasAttacked ? '已攻擊' : effAtk <= 0 && !unit.summonedThisTurn ? '無攻擊力' : '整備中'}</div>
       </div>
     `;
   }

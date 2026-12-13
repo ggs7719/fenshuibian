@@ -40,6 +40,7 @@ export function hasUnitHaste(unit, laneState) {
 
 export function canUnitAttack(unit, laneState) {
   if (!unit || unit.type === 'building' || unit.hasAttacked) return false;
+  if (laneState && getUnitEffectiveAtk(unit, laneState) <= 0) return false;
   if (unit.summonedThisTurn && !hasUnitHaste(unit, laneState)) {
     return false;
   }

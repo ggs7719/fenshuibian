@@ -122,7 +122,11 @@ export function mountRewardView(
 
           <div class="reward-footer-btns">
             <button class="btn" id="btn-reward-edit-deck">編輯牌組 (${runState.deck.length}張)</button>
-            <button class="btn primary" id="btn-reward-done" ${cardConfirmed && relicConfirmed ? '' : 'disabled'}>繼續前進</button>
+            ${
+              cardConfirmed && relicConfirmed
+                ? '<button class="btn primary" id="btn-reward-done">繼續前進</button>'
+                : ''
+            }
           </div>
         </div>
       </div>
@@ -153,6 +157,10 @@ export function mountRewardView(
         runState.deck.push({ id: pendingCardId, upgraded: false });
       }
       if (onEditDeckSaved) onEditDeckSaved();
+      if (cardConfirmed && relicConfirmed) {
+        onComplete({ ticketsGained: rewards.tickets + bonusTickets });
+        return;
+      }
       render();
     });
 
@@ -169,6 +177,10 @@ export function mountRewardView(
       relicConfirmed = true;
       runState.relics.push(pendingRelicId);
       if (onEditDeckSaved) onEditDeckSaved();
+      if (cardConfirmed && relicConfirmed) {
+        onComplete({ ticketsGained: rewards.tickets + bonusTickets });
+        return;
+      }
       render();
     });
 

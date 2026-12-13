@@ -78,6 +78,7 @@ function syncDeckToCollected(runState) {
 
 function showHome() {
   currentRun = null;
+  soundManager.setBgmMode('ambient');
   const profilesData = loadProfiles();
   const unlockProgress = loadUnlockProgress();
   const savedSnapshot = loadRunSnapshot();
@@ -172,6 +173,7 @@ function resumeFromSnapshot(snap) {
 }
 
 function showMap() {
+  soundManager.setBgmMode('ambient');
   saveRunSnapshot({ screen: 'map', runState: currentRun });
   mountMapView(
     stageEl,
@@ -189,6 +191,7 @@ function showMap() {
 }
 
 function showSummary(result) {
+  soundManager.setBgmMode('ambient');
   const isEndless = currentRun.mode === 'endless';
   const reachedLayer = isEndless ? currentRun.totalLayer || currentRun.currentLayer : currentRun.currentLayer;
   recordRunStats(reachedLayer, result === 'victory', undefined, isEndless);
@@ -204,6 +207,7 @@ function showSummary(result) {
 }
 
 function openRewardScreen(rewards, isElite, recovery = null) {
+  soundManager.setBgmMode('ambient');
   saveRunSnapshot({
     screen: 'reward',
     runState: currentRun,

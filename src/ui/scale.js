@@ -90,13 +90,25 @@ export async function tryEnterFullscreen() {
 export function initStageScaling(stageEl) {
   const BASE_W = 1280;
   const BASE_H = 720;
+  let lastW = 0;
+  let lastH = 0;
+  let rafId = null;
 
-  function resize() {
+  function applyResize(force = false) {
     const vv = window.visualViewport;
-    const w = (vv ? vv.width : window.innerWidth) || BASE_W;
-    const h = (vv ? vv.height : window.innerHeight) || BASE_H;
+    // Ignore transient pinch-zoom or subpixel viewport jitter
+    const useVV = vv && Math.abs((vv.scale || 1) - 1) < 0.02;
+    const w = Math.round((useVV ? vv.width : window.innerWidth) || BASE_W);
+    const h = Math.round((useVV ? vv.height : window.innerHeight) || BASE_H);
 
-    const isMobileLandscape = w > h && h <= 640;
+    if (!force && Math.abs(w - lastW) < 4 && Math.abs(h - lastH) < 4) {
+      return;
+    }
+    lastW = w;
+    lastH = h;
+
+    const isTouch = window.matchMedia('(pointer: coarse)').matches;
+    const isMobileLandscape = isTouch && w > h && h <= 640;
     const stageH = BASE_H;
     const stageW = isMobileLandscape
       ? Math.max(BASE_W, Math.min(1680, Math.round(BASE_H * (w / h))))
@@ -113,18 +125,26 @@ export function initStageScaling(stageEl) {
     syncFullscreenButtons();
   }
 
-  function delayedResize() {
-    resize();
-    setTimeout(resize, 120);
-    setTimeout(resize, 360);
+  function resize(force = false) {
+    if (rafId) cancelAnimationFrame(rafId);
+    rafId = requestAnimationFrame(() => {
+      rafId = null;
+      applyResize(force);
+    });
   }
 
-  window.addEventListener('resize', resize);
-  window.addEventListener('orientationchange', delayedResize);
-  document.addEventListener('fullscreenchange', resize);
-  document.addEventListener('webkitfullscreenchange', resize);
-  if (window.visualViewport) {
-    window.visualViewport.addEventListener('resize', resize);
+  function delayedResize() {
+    applyResize(true);
+    setTimeout(() => applyResize(true), 150);
+    setTimeout(() => applyResize(true), 380);
   }
-  resize();
+
+  window.addEventListener('resize', () => resize(false));
+  window.addEventListener('orientationchange', delayedResize);
+  document.addEventListener('fullscreenchange', () => applyResize(true));
+  document.addEventListener('webkitfullscreenchange', () => applyResize(true));
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener('resize', () => resize(false));
+  }
+  applyResize(true);
 }

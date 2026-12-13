@@ -1107,19 +1107,20 @@ body.pseudo-fullscreen #stage {
 .unit {
   border-style: solid;
   background: #fffdf8;
-  padding: 8px 6px 4px;
+  padding: 5px 5px 4px;
   gap: 2px;
   justify-content: space-between;
   min-height: 0;
+  overflow: hidden;
 }
 .enemy-unit.unit {
-  padding-top: 12px;
+  padding-top: 10px;
 }
 .unit .card-art-box {
-  flex: 1 1 auto;
+  flex: 1 1 0;
   width: 90%;
-  min-height: 48px;
-  max-height: 66px;
+  min-height: 30px;
+  max-height: 58px;
   height: auto;
   margin: 0 auto;
   border: 1.5px solid #8c7b62;
@@ -1145,9 +1146,23 @@ body.pseudo-fullscreen #stage {
   white-space: nowrap;
 }
 
-.unit-name { font-weight: bold; font-size: 14px; line-height: 1.15; flex-shrink: 0; }
+.unit-name { font-weight: bold; font-size: 13px; line-height: 1.15; flex-shrink: 0; }
 .unit-stats { font-size: 12px; font-weight: bold; line-height: 1.15; flex-shrink: 0; }
-.unit-state { font-size: 11px; color: #555; line-height: 1.1; flex-shrink: 0; }
+.unit-state {
+  font-size: 10.5px;
+  color: #3a352f;
+  line-height: 1.15;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: rgba(231, 223, 209, 0.72);
+  flex-shrink: 0;
+}
+.player-unit.ready .unit-state {
+  background: #2f7d55;
+  color: #fff;
+  font-weight: bold;
+  text-shadow: none;
+}
 
 .targetable { outline: 3px solid #d99b26; background: #fff7df !important; cursor: pointer; }
 .lane-targetable { outline: 3px solid #d99b26; cursor: pointer; }

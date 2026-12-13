@@ -4,6 +4,7 @@
  */
 const PENTATONIC_FREQS = [293.66, 329.63, 392.0, 440.0, 493.88, 587.33, 659.25];
 const BGM_MELODY = [0, 2, 3, 5, 4, 3, 2, 1, 0, 2, 4, 3, 2, 1, 0, -1];
+const BATTLE_BGM_MELODY = [0, 2, 4, 5, 4, 2, 3, 1, 0, 4, 5, 6, 5, 4, 2, 1];
 
 class SoundManager {
   constructor() {
@@ -12,6 +13,18 @@ class SoundManager {
     this.initialized = false;
     this.bgmTimer = null;
     this.bgmStep = 0;
+    this.bgmMode = 'ambient'; // 'ambient' | 'battle'
+  }
+
+  setBgmMode(mode) {
+    const next = mode === 'battle' ? 'battle' : 'ambient';
+    if (this.bgmMode === next) return;
+    this.bgmMode = next;
+    this.bgmStep = 0;
+    if (!this.muted && this.initialized) {
+      this.stopBgm();
+      this.startBgm();
+    }
   }
 
   setMuted(muted) {
@@ -72,9 +85,13 @@ class SoundManager {
 
   startBgm() {
     if (this.muted || this.bgmTimer || typeof window === 'undefined') return;
+    const isBattle = this.bgmMode === 'battle';
+    const intervalMs = isBattle ? 360 : 850;
     const playNextNote = () => {
       if (this.muted) return;
-      const idx = BGM_MELODY[this.bgmStep % BGM_MELODY.length];
+      const melody = isBattle ? BATTLE_BGM_MELODY : BGM_MELODY;
+      const stepIndex = this.bgmStep;
+      const idx = melody[stepIndex % melody.length];
       this.bgmStep += 1;
       if (idx >= 0) {
         this._withCtx((ctx) => {
@@ -83,19 +100,33 @@ class SoundManager {
           const osc = ctx.createOscillator();
           const filter = ctx.createBiquadFilter();
           const gain = ctx.createGain();
-          osc.type = 'triangle';
+          osc.type = isBattle ? 'sawtooth' : 'triangle';
           osc.frequency.setValueAtTime(freq, now);
           filter.type = 'lowpass';
-          filter.frequency.setValueAtTime(1800, now);
+          filter.frequency.setValueAtTime(isBattle ? 1500 : 1800, now);
           gain.gain.setValueAtTime(0.001, now);
-          gain.gain.linearRampToValueAtTime(0.22, now + 0.06);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + 1.3);
+          gain.gain.linearRampToValueAtTime(isBattle ? 0.14 : 0.22, now + 0.03);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + (isBattle ? 0.42 : 1.3));
           osc.connect(filter).connect(gain).connect(ctx.destination);
           osc.start(now);
-          osc.stop(now + 1.35);
+          osc.stop(now + (isBattle ? 0.45 : 1.35));
 
-          // Warm lower-octave accompaniment on downbeats
-          if (this.bgmStep % 2 === 1) {
+          if (isBattle) {
+            // Rhythmic battle drum pulse on downbeats
+            if (stepIndex % 2 === 0) {
+              const drum = ctx.createOscillator();
+              const dGain = ctx.createGain();
+              drum.type = 'sine';
+              drum.frequency.setValueAtTime(stepIndex % 4 === 0 ? 115 : 85, now);
+              drum.frequency.exponentialRampToValueAtTime(42, now + 0.16);
+              dGain.gain.setValueAtTime(stepIndex % 4 === 0 ? 0.24 : 0.14, now);
+              dGain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+              drum.connect(dGain).connect(ctx.destination);
+              drum.start(now);
+              drum.stop(now + 0.19);
+            }
+          } else if (stepIndex % 2 === 1) {
+            // Warm lower-octave accompaniment in ambient mode
             const bass = ctx.createOscillator();
             const bassGain = ctx.createGain();
             bass.type = 'sine';
@@ -111,7 +142,7 @@ class SoundManager {
       }
     };
     playNextNote();
-    this.bgmTimer = window.setInterval(playNextNote, 850);
+    this.bgmTimer = window.setInterval(playNextNote, intervalMs);
   }
 
   stopBgm() {
