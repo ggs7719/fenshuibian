@@ -248,6 +248,9 @@ export function mountBattleView(stageEl, initialState, onBattleEnd, onStateChang
   const battleLog = [`--- 第 ${state.turn} 回合開始（水量 ${state.water}） ---`];
   let statusMsg = '請出牌、分水或點擊已就緒的單位進行攻擊。';
   let isAnimating = false;
+  let turnStartSnapshot = JSON.parse(JSON.stringify(state));
+  let turnStartLogLength = battleLog.length;
+  let hasTurnActions = false;
 
   if (onStateChange) onStateChange(state);
 
@@ -261,6 +264,13 @@ export function mountBattleView(stageEl, initialState, onBattleEnd, onStateChang
       const newLines = formatLogEvents(turnBefore, res.events);
       if (newLines.length > 0) {
         battleLog.push(...newLines);
+      }
+      if (action.type === 'END_TURN') {
+        turnStartSnapshot = JSON.parse(JSON.stringify(state));
+        turnStartLogLength = battleLog.length;
+        hasTurnActions = false;
+      } else {
+        hasTurnActions = true;
       }
       statusMsg = formatEventsSummary(res.events) || statusMsg;
       if (state.pendingDiscard > 0) {
@@ -356,6 +366,11 @@ export function mountBattleView(stageEl, initialState, onBattleEnd, onStateChang
     const canDivertFree = state.freeDivertsLeft > 0;
     const settings = loadSettings();
     const shouldHighlightEndTurn = !state.result && !hasAnyPlayerAction(state);
+    const canUseHeroSkill =
+      !state.hero.skillUsedThisTurn &&
+      state.water >= heroSkillCost &&
+      !state.result &&
+      state.pendingDiscard === 0;
 
     stageEl.innerHTML = `
       <div class="battle-root">
@@ -373,6 +388,7 @@ export function mountBattleView(stageEl, initialState, onBattleEnd, onStateChang
           <div class="status-msg">${statusMsg}</div>
           ${state.cardCostModifier > 0 ? `<div class="price-raise-tag">漲價：本回卡費 +${state.cardCostModifier}</div>` : ''}
           ${canDivertFree ? `<div class="free-divert-tag">免費分水剩 ${state.freeDivertsLeft} 次</div>` : ''}
+          <button class="btn" id="btn-reset-turn" title="還原本回合所有出牌、分水與攻擊" ${!hasTurnActions || isAnimating || state.result ? 'disabled' : ''}>重置本回</button>
           <button class="btn ${logExpanded ? 'primary' : ''}" id="btn-toggle-log">戰況紀錄 (${battleLog.length}) ${logExpanded ? '▴' : '▾'}</button>
           <button class="btn" id="btn-open-tutorial" title="開啟教學說明">教學</button>
           <button class="btn" id="btn-battle-fullscreen" title="切換全螢幕">${isFullscreen() ? '退出全螢幕' : '全螢幕'}</button>
@@ -410,9 +426,9 @@ export function mountBattleView(stageEl, initialState, onBattleEnd, onStateChang
             <div class="hp-bar">生命：${state.hero.hp} / ${state.hero.maxHp}</div>
             <div class="water-pool">水量：<span>${state.water}</span> / ${state.maxWater}</div>
             <button
-              class="btn hero-skill-btn ${selection?.mode === 'hero_skill' ? 'selected' : ''}"
+              class="btn hero-skill-btn ${canUseHeroSkill ? 'hero-skill-ready' : ''} ${selection?.mode === 'hero_skill' ? 'selected' : ''}"
               data-hero-skill
-              ${state.hero.skillUsedThisTurn || state.water < heroSkillCost || state.result || state.pendingDiscard > 0 ? 'disabled' : ''}
+              ${!canUseHeroSkill ? 'disabled' : ''}
             >
               淨渠 (${heroSkillCost}水)${state.hero.skillUsedThisTurn ? ' [已用]' : ''}
             </button>
@@ -905,6 +921,19 @@ export function mountBattleView(stageEl, initialState, onBattleEnd, onStateChang
       if (!state.result) {
         onBattleEnd('defeat', state);
       }
+    });
+
+    stageEl.querySelector('#btn-reset-turn')?.addEventListener('click', () => {
+      if (isAnimating || state.result || !hasTurnActions) return;
+      state = JSON.parse(JSON.stringify(turnStartSnapshot));
+      selection = null;
+      battleLog.length = turnStartLogLength;
+      battleLog.push(`[第${state.turn}回] ↺ 已還原至本回合初始狀態`);
+      hasTurnActions = false;
+      statusMsg = '已還原至本回合初始狀態，請重新出牌或調度。';
+      if (onStateChange) onStateChange(state);
+      soundManager.playPaper();
+      render();
     });
 
     stageEl.querySelector('#btn-toggle-log')?.addEventListener('click', () => {

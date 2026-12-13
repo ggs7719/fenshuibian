@@ -1075,8 +1075,32 @@ body.pseudo-fullscreen #stage {
 
 .slot-label { font-size: 11px; color: #777; }
 .slot-empty-text { font-size: 13px; color: #999; }
-.unit { border-style: solid; background: #fffdf8; padding: 3px 6px; gap: 2px; justify-content: center; min-height: 0; }
-.unit .card-art-box { height: 40px; border: 1px solid #8c7b62; }
+.unit {
+  border-style: solid;
+  background: #fffdf8;
+  padding: 8px 6px 4px;
+  gap: 2px;
+  justify-content: space-between;
+  min-height: 0;
+}
+.enemy-unit.unit {
+  padding-top: 12px;
+}
+.unit .card-art-box {
+  flex: 1 1 auto;
+  width: 90%;
+  min-height: 48px;
+  max-height: 66px;
+  height: auto;
+  margin: 0 auto;
+  border: 1.5px solid #8c7b62;
+  background: #efe7d6;
+}
+.unit .card-art-img,
+.unit .ink-svg-art {
+  object-fit: cover;
+  object-position: center 18%;
+}
 .player-unit { border-color: #2f6f7e; }
 .player-unit.ready { box-shadow: 0 0 0 2px #36a168; cursor: pointer; }
 .enemy-unit { border-color: #a8322d; background: #fff7f6; }
@@ -1092,9 +1116,9 @@ body.pseudo-fullscreen #stage {
   white-space: nowrap;
 }
 
-.unit-name { font-weight: bold; font-size: 15px; }
-.unit-stats { font-size: 13px; font-weight: bold; }
-.unit-state { font-size: 11px; color: #555; }
+.unit-name { font-weight: bold; font-size: 14px; line-height: 1.15; flex-shrink: 0; }
+.unit-stats { font-size: 12px; font-weight: bold; line-height: 1.15; flex-shrink: 0; }
+.unit-state { font-size: 11px; color: #555; line-height: 1.1; flex-shrink: 0; }
 
 .targetable { outline: 3px solid #d99b26; background: #fff7df !important; cursor: pointer; }
 .lane-targetable { outline: 3px solid #d99b26; cursor: pointer; }
@@ -2376,6 +2400,29 @@ html:-webkit-full-screen #stage,
   gap: 12px;
   justify-content: flex-end;
   width: 100%;
+}
+
+/* Hero Skill "淨渠" Ready Highlight */
+.hero-skill-btn.hero-skill-ready {
+  background: linear-gradient(135deg, #1b7f8c 0%, #26a69a 100%);
+  color: #fffdf8;
+  border: 2px solid #e6b84c;
+  font-weight: bold;
+  text-shadow: var(--light-outline);
+  animation: skillReadyGlow 1.8s ease-in-out infinite;
+}
+
+@keyframes skillReadyGlow {
+  0%, 100% { box-shadow: 0 0 8px rgba(38, 166, 154, 0.45), 0 0 0 1px rgba(230, 184, 76, 0.55); }
+  50% { box-shadow: 0 0 16px rgba(38, 166, 154, 0.85), 0 0 0 3px rgba(230, 184, 76, 0.9); }
+}
+
+.hero-skill-btn:disabled {
+  background: #ded6c6;
+  color: #8b8273;
+  border-color: #b5aa95;
+  box-shadow: none;
+  animation: none;
 }
 
 
