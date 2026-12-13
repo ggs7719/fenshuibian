@@ -559,17 +559,43 @@ body.pseudo-fullscreen #stage {
   pointer-events: none;
 }
 
-.map-canal-labels {
+.map-canal-label {
   position: absolute;
-  left: 12px;
-  top: 103px;
-  height: 295px;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  font-size: 12px;
+  left: 10px;
+  height: 44px;
+  min-width: 52px;
+  padding: 0 8px;
+  font-family: inherit;
+  font-size: 17px;
   font-weight: bold;
-  color: #2b6e7d;
+  letter-spacing: 2px;
+  color: #1b4d58;
+  background: rgba(255, 253, 248, 0.9);
+  border: 2px solid #2b6e7d;
+  border-radius: 8px;
+  z-index: 3;
+  cursor: pointer;
+  text-shadow: var(--ink-halo);
+}
+.map-canal-label:disabled {
+  cursor: default;
+  opacity: 0.8;
+  border-color: #9c8f7a;
+  color: #5d5446;
+}
+.map-canal-label:not(:disabled) {
+  border-color: #c6922c;
+  background: #fff4cf;
+  animation: nodeBeacon 1.6s ease-in-out infinite;
+}
+
+.map-row-band {
+  position: absolute;
+  left: 0;
+  right: 0;
+  background: rgba(43, 110, 125, 0.055);
+  border-top: 1px dashed rgba(122, 111, 93, 0.3);
+  border-bottom: 1px dashed rgba(122, 111, 93, 0.3);
   pointer-events: none;
 }
 
@@ -577,6 +603,17 @@ body.pseudo-fullscreen #stage {
   position: absolute;
   inset: 0;
   pointer-events: none;
+  z-index: 1;
+}
+
+.map-edge-hit {
+  stroke: rgba(217, 155, 38, 0.001);
+  stroke-width: 34;
+  pointer-events: stroke;
+  cursor: pointer;
+}
+.map-edge-hit:hover {
+  stroke: rgba(217, 155, 38, 0.3);
 }
 
 .bg-river-path {
@@ -612,26 +649,34 @@ body.pseudo-fullscreen #stage {
 
 .map-node {
   position: absolute;
-  width: 80px;
-  height: 56px;
+  z-index: 2;
+  width: var(--node-w, 90px);
+  height: var(--node-h, 66px);
   border-radius: 10px;
   border: 2px solid #7a6f5d;
-  background: rgba(252, 248, 239, 0.92);
+  background: rgba(252, 248, 239, 0.96);
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 2px;
+  gap: 3px;
   font-family: inherit;
   cursor: not-allowed;
-  opacity: 0.75;
+  opacity: 0.85;
   transition: transform 0.15s ease;
 }
 
-.node-icon { font-size: 17px; line-height: 1; }
-.node-text { display: flex; align-items: baseline; gap: 3px; }
-.node-layer { font-size: 10px; color: #666; }
-.node-label { font-size: 12px; font-weight: bold; }
+.node-icon { font-size: 26px; line-height: 1; }
+.node-text { display: flex; align-items: baseline; gap: 4px; }
+.node-layer { font-size: 13px; color: #4a453d; font-weight: bold; }
+.node-label { font-size: 18px; font-weight: bold; color: #1e1b18; text-shadow: var(--ink-halo); }
+
+.map-board-mobile .node-icon { font-size: 34px; }
+.map-board-mobile .node-layer { font-size: 16px; }
+.map-board-mobile .node-label { font-size: 24px; }
+.map-board-mobile .map-canal-label { font-size: 24px; height: 54px; min-width: 70px; }
+.map-board-mobile .map-scroll-title { font-size: 32px; }
+.map-board-mobile .map-node { border-width: 3px; }
 
 .map-node.visited {
   background: #cbe4eb;
@@ -657,8 +702,8 @@ body.pseudo-fullscreen #stage {
 .map-node.type-shop { border-color: #c9971c; background: #fdf8e8; }
 .map-node.type-rest { border-color: #2b6e7d; background: #edf7f9; }
 .map-node.type-boss {
-  width: 92px;
-  height: 68px;
+  width: var(--boss-w, 104px);
+  height: var(--boss-h, 78px);
   border: 3px solid #801b17;
   background: linear-gradient(180deg, #fae2e0 0%, #f5c8c4 100%);
   box-shadow: 0 4px 16px rgba(128, 27, 23, 0.35);
@@ -667,14 +712,21 @@ body.pseudo-fullscreen #stage {
 .map-legend-bar {
   display: flex;
   justify-content: center;
-  gap: 20px;
-  font-size: 12px;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  font-size: 14px;
   color: #3a352f;
   padding: 6px 12px;
   background: rgba(235, 227, 213, 0.85);
   border: 1px solid #bfb49f;
   border-radius: 6px;
 }
+
+#stage.stage-mobile-landscape .run-stats { font-size: 19px; }
+#stage.stage-mobile-landscape .relic-strip { font-size: 17px; }
+#stage.stage-mobile-landscape .relic-pill { font-size: 16px; padding: 3px 10px; }
+#stage.stage-mobile-landscape .map-legend-bar { font-size: 18px; gap: 6px 22px; padding: 6px 14px; }
+#stage.stage-mobile-landscape .map-header-btns .btn { font-size: 18px; padding: 8px 16px; }
 
 /* Reward */
 .reward-root, .placeholder-root {

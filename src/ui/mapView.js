@@ -22,15 +22,33 @@ export function mountMapView(stageEl, runState, relicCatalog, onSelectNode, onEd
     currentNode.next.forEach((id) => reachableIds.add(id));
   }
 
-  const width = 1180;
-  const height = 490;
-  const colPositions = [115, 245, 375];
+  const isMobile = stageEl.classList.contains('stage-mobile-landscape');
+  const stageW = parseInt(stageEl.style.width, 10) || 1280;
+  const width = stageW - 100;
+  const height = 500;
+  const nodeW = isMobile ? 116 : 90;
+  const nodeH = isMobile ? 84 : 66;
+  const bossW = isMobile ? 132 : 104;
+  const bossH = isMobile ? 96 : 78;
+  const padLeft = (isMobile ? 78 : 70) + nodeW / 2;
+  const padRight = bossW / 2 + 16;
+  const step = (width - padLeft - padRight) / 9;
+  // Three canal rows share the board height evenly (below the title zone)
+  const titleZone = 58;
+  const rowH = (height - titleZone - 6) / 3;
+  const rowYs = [0, 1, 2].map((i) => Math.round(titleZone + rowH * (i + 0.5)));
   const getPos = (layerIdx, col) => ({
-    x: 75 + layerIdx * 114,
-    y: colPositions[col]
+    x: Math.round(padLeft + layerIdx * step),
+    y: rowYs[col]
+  });
+  const COL_NAMES = ['北渠', '中渠', '南渠'];
+  const reachableByCol = {};
+  runState.map.flat().forEach((n) => {
+    if (reachableIds.has(n.id)) reachableByCol[n.col] = n.id;
   });
 
   const linesSvg = [];
+  const hitSvg = [];
   for (let li = 0; li < 9; li++) {
     for (const node of runState.map[li]) {
       const from = getPos(li, node.col);
@@ -42,6 +60,11 @@ export function mountMapView(stageEl, runState, relicCatalog, onSelectNode, onEd
         const canReach = node.visited && reachableIds.has(target.id);
         const mx = (from.x + to.x) / 2;
         const pathD = `M${from.x},${from.y} C${mx},${from.y} ${mx},${to.y} ${to.x},${to.y}`;
+        if (canReach && !lit) {
+          hitSvg.push(
+            `<path d="${pathD}" class="map-edge-hit" data-edge-target="${target.id}" fill="none" />`
+          );
+        }
         if (lit) {
           linesSvg.push(
             `<path d="${pathD}" class="map-edge-lit" fill="none" />`
@@ -86,19 +109,25 @@ export function mountMapView(stageEl, runState, relicCatalog, onSelectNode, onEd
         }
       </div>
 
-      <div class="map-board" style="width:${width}px;height:${height}px;">
+      <div class="map-board ${isMobile ? 'map-board-mobile' : ''}" style="width:${width}px;height:${height}px;--node-w:${nodeW}px;--node-h:${nodeH}px;--boss-w:${bossW}px;--boss-h:${bossH}px;">
         <div class="map-scroll-title">臨汴三渠輿圖</div>
-        <div class="map-canal-labels">
-          <span>北渠</span>
-          <span>中渠</span>
-          <span>南渠</span>
-        </div>
+        ${rowYs
+          .map(
+            (y, i) => `
+          <div class="map-row-band" style="top:${Math.round(y - rowH / 2)}px;height:${Math.round(rowH)}px;"></div>
+          <button class="map-canal-label" style="top:${y - 22}px;" data-canal-col="${i}" ${reachableByCol[i] ? '' : 'disabled'} title="${reachableByCol[i] ? '點擊前往' + COL_NAMES[i] + '可達節點' : COL_NAMES[i]}">${COL_NAMES[i]}</button>`
+          )
+          .join('')}
         <svg class="map-lines" width="${width}" height="${height}">
           <!-- Decorative winding ink waterways -->
-          <path d="M20,115 Q320,85 600,120 T1150,220" class="bg-river-path" fill="none"/>
-          <path d="M20,245 Q350,265 620,235 T1150,245" class="bg-river-path" fill="none"/>
-          <path d="M20,375 Q320,395 600,360 T1150,270" class="bg-river-path" fill="none"/>
+          ${rowYs
+            .map(
+              (y) =>
+                `<path d="M${padLeft - 40},${y} Q${Math.round(width * 0.27)},${y - 28} ${Math.round(width * 0.5)},${y + 4} T${width - 30},${y}" class="bg-river-path" fill="none"/>`
+            )
+            .join('')}
           ${linesSvg.join('')}
+          ${hitSvg.join('')}
         </svg>
         ${runState.map
           .map((layer, li) =>
@@ -111,7 +140,7 @@ export function mountMapView(stageEl, runState, relicCatalog, onSelectNode, onEd
                 return `
                   <button
                     class="map-node type-${node.type} ${node.visited ? 'visited' : ''} ${reachable ? 'reachable' : ''}"
-                    style="left:${pos.x - (isBoss ? 46 : 40)}px;top:${pos.y - (isBoss ? 34 : 28)}px;"
+                    style="left:${pos.x - (isBoss ? bossW : nodeW) / 2}px;top:${pos.y - (isBoss ? bossH : nodeH) / 2}px;"
                     data-node-id="${node.id}"
                     ${reachable ? '' : 'disabled'}
                   >
@@ -142,6 +171,16 @@ export function mountMapView(stageEl, runState, relicCatalog, onSelectNode, onEd
   stageEl.querySelectorAll('[data-node-id]').forEach((btn) => {
     btn.addEventListener('click', () => {
       onSelectNode(btn.dataset.nodeId);
+    });
+  });
+
+  stageEl.querySelectorAll('[data-edge-target]').forEach((path) => {
+    path.addEventListener('click', () => onSelectNode(path.dataset.edgeTarget));
+  });
+  stageEl.querySelectorAll('[data-canal-col]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const id = reachableByCol[btn.dataset.canalCol];
+      if (id) onSelectNode(id);
     });
   });
 
