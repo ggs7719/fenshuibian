@@ -47,6 +47,20 @@ export function mountHomeView(
   function render() {
     stageEl.innerHTML = `
       <div class="screen-root home-root">
+        <div class="home-dynamic-bg" aria-hidden="true">
+          <div class="home-sun-glow"></div>
+          <div class="home-river-wave wave-1"></div>
+          <div class="home-river-wave wave-2"></div>
+          <div class="home-river-wave wave-3"></div>
+          <div class="home-ripple r1"></div>
+          <div class="home-ripple r2"></div>
+          <span class="home-petal p1"></span>
+          <span class="home-petal p2"></span>
+          <span class="home-petal p3"></span>
+          <span class="home-petal p4"></span>
+          <span class="home-petal p5"></span>
+          <span class="home-petal p6"></span>
+        </div>
         ${getStageAmbientHtml()}
         <div class="home-top-utils">
           <div class="home-left-utils">
@@ -80,15 +94,15 @@ export function mountHomeView(
             }
           </div>
 
-          <div class="faction-card locked">
-            <div class="faction-emblem locked-silhouette">商</div>
+          <div class="faction-card locked faction-merchant">
+            <div class="faction-emblem locked-silhouette merchant-emblem">商</div>
             <h3>商會</h3>
             <p>囤水致富、返利交易</p>
             <span class="tag-locked">正式版開放</span>
           </div>
 
-          <div class="faction-card locked">
-            <div class="faction-emblem locked-silhouette">盜</div>
+          <div class="faction-card locked faction-pirate">
+            <div class="faction-emblem locked-silhouette pirate-emblem">盜</div>
             <h3>海盜</h3>
             <p>截流搶水、速攻突襲</p>
             <span class="tag-locked">正式版開放</span>
@@ -114,8 +128,8 @@ export function mountHomeView(
           <div class="home-buttons">
             <button class="btn primary" id="btn-start-run">開始新局</button>
             <button class="btn accent-endless" id="btn-start-endless">無盡模式</button>
-            <button class="btn" id="btn-open-codex">卡牌圖鑑</button>
-            <button class="btn" id="btn-open-relic-codex">遺物圖鑑</button>
+            <button class="btn btn-codex-cards" id="btn-open-codex">卡牌圖鑑</button>
+            <button class="btn btn-codex-relics" id="btn-open-relic-codex">遺物圖鑑</button>
             <button class="btn" id="btn-test-unlock" title="測試解鎖翻卡特效">預覽解鎖特效</button>
             <a
               class="btn feedback-link-btn"
