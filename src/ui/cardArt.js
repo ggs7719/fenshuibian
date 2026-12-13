@@ -27,6 +27,15 @@ const PAINTED_IDS = new Set([
   'old_master_shen_yuan',
   'water_carrier',
   'blacksmith_apprentice',
+  'night_watchman',
+  'fisherman',
+  'escort_guard',
+  'mechanism_artisan',
+  'tavern_keeper',
+  'storyteller',
+  'old_apothecary',
+  'linbian_militia',
+  'pump_guardian',
   '../boss_luosandao'
 ]);
 
