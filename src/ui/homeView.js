@@ -1,4 +1,5 @@
 import { getStageAmbientHtml } from './ambientLayer.js';
+import { getRelicIcon } from './relicIcons.js';
 import { isFullscreen, toggleFullscreen, tryEnterFullscreen } from './scale.js';
 
 export function mountHomeView(
@@ -238,7 +239,7 @@ export function mountHomeView(
                       .map(
                         (r) => `
                       <button type="button" class="endless-relic-chip ${selectedEndlessRelics.has(r.id) ? 'selected' : ''}" data-endless-relic="${r.id}">
-                        <strong>${r.name}</strong>
+                        <strong>${getRelicIcon(r.id)} ${r.name}</strong>
                         <span>${r.text}</span>
                       </button>
                     `

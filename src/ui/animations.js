@@ -128,21 +128,28 @@ export function playBattleEvents(stageEl, events, fastMode = false) {
       }
     } else if (ev.type === 'CORE_DAMAGED') {
       soundManager.playDamage();
-      const coreEl = stageEl.querySelector('[data-core-target]');
-      if (coreEl) {
-        coreEl.classList.add('anim-hit-shake');
-        spawnImpactSlash(coreEl);
-        spawnFloatingNumber(coreEl, `-${ev.amount}`, 'dmg');
-        setTimeout(() => coreEl.classList.remove('anim-hit-shake'), fastMode ? 240 : 420);
+      const corePanel = stageEl.querySelector('[data-core-target]');
+      const coreVisual =
+        corePanel?.querySelector('.portrait-frame, .core-art-wrap') || corePanel;
+      if (corePanel) {
+        corePanel.classList.add('anim-hit-shake');
+        setTimeout(() => corePanel.classList.remove('anim-hit-shake'), fastMode ? 240 : 420);
+      }
+      if (coreVisual) {
+        spawnImpactSlash(coreVisual);
+        spawnFloatingNumber(coreVisual, `-${ev.amount}`, 'dmg');
       }
     } else if (ev.type === 'HERO_DAMAGED') {
       soundManager.playDamage();
-      const heroEl = stageEl.querySelector('[data-hero-target]');
-      if (heroEl) {
-        heroEl.classList.add('anim-hit-shake');
-        spawnImpactSlash(heroEl);
-        spawnFloatingNumber(heroEl, `-${ev.amount}`, 'dmg');
-        setTimeout(() => heroEl.classList.remove('anim-hit-shake'), fastMode ? 240 : 420);
+      const heroPanel = stageEl.querySelector('[data-hero-target]');
+      const heroVisual = heroPanel?.querySelector('.portrait-frame') || heroPanel;
+      if (heroPanel) {
+        heroPanel.classList.add('anim-hit-shake');
+        setTimeout(() => heroPanel.classList.remove('anim-hit-shake'), fastMode ? 240 : 420);
+      }
+      if (heroVisual) {
+        spawnImpactSlash(heroVisual);
+        spawnFloatingNumber(heroVisual, `-${ev.amount}`, 'dmg');
       }
     }
   }

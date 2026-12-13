@@ -1,5 +1,6 @@
 import { UNLOCK_BATCH_LABELS, isCardUnlocked } from '../engine/index.js';
 import { renderCardArtHtml, renderRarityGemHtml } from './cardArt.js';
+import { getRelicIcon } from './relicIcons.js';
 
 const RARITY_LABELS = {
   common: '普通',
@@ -109,7 +110,7 @@ export function mountCodexView(
                 return `
                   <div class="relic-codex-card collected">
                     <div class="relic-codex-badge">已收錄</div>
-                    <div class="relic-codex-icon">${RELIC_ICONS[relic.id] || '💠'}</div>
+                    <div class="relic-codex-icon">${getRelicIcon(relic.id)}</div>
                     <div class="relic-codex-name">${relic.name}</div>
                     <div class="relic-codex-text">${relic.text}</div>
                   </div>

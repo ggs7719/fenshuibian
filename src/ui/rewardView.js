@@ -1,5 +1,6 @@
 import { renderCardArtHtml, renderRarityGemHtml } from './cardArt.js';
 import { showDeckEditorModal } from './deckEditorModal.js';
+import { getRelicIcon } from './relicIcons.js';
 
 export function mountRewardView(
   stageEl,
@@ -99,6 +100,7 @@ export function mountRewardView(
                   .map(
                     (r) => `
                   <button class="relic-choice ${pendingRelicId === r.id ? 'selected' : ''}" data-pick-relic="${r.id}" ${relicConfirmed ? 'disabled' : ''}>
+                    <div class="relic-choice-icon">${getRelicIcon(r.id)}</div>
                     <strong>${r.name}</strong>
                     <p>${r.text}</p>
                   </button>

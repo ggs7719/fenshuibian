@@ -492,7 +492,9 @@ export function mountBattleView(stageEl, initialState, onBattleEnd, onStateChang
         <div class="arena">
           <aside class="side-panel hero-panel ${isHeroTargetable ? 'targetable' : ''}" data-hero-target>
             <div class="panel-label">我方水庫（英雄）</div>
-            <img class="hero-portrait" src="./assets/hero_shenqing.jpg" alt="${state.hero.name}" />
+            <div class="portrait-frame">
+              <img class="hero-portrait" src="./assets/hero_shenqing.jpg" alt="${state.hero.name}" />
+            </div>
             <div class="entity-name">${state.hero.name}</div>
             <div class="hp-bar">生命：${state.hero.hp} / ${state.hero.maxHp}</div>
             <div class="water-pool">水量：<span>${state.water}</span> / ${state.maxWater}</div>
@@ -567,7 +569,7 @@ export function mountBattleView(stageEl, initialState, onBattleEnd, onStateChang
                   l.enemySlots.downstream?.enemyId === 'luo_sandao' ||
                   l.enemySlots.upstream?.enemyId === 'luo_sandao'
               )
-                ? '<img class="hero-portrait boss-portrait" src="./assets/boss_luosandao.jpg" alt="羅三刀" />'
+                ? '<div class="portrait-frame"><img class="hero-portrait boss-portrait" src="./assets/boss_luosandao.jpg" alt="羅三刀" /></div>'
                 : `<div class="core-art-wrap">${renderCardArtHtml({ id: 'enemy_sluice_gate', name: '敵方水閘', faction: 'pirate' })}</div>`
             }
             <div class="entity-name">${state.enemyCore.name}</div>

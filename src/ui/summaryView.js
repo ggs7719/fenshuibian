@@ -1,3 +1,5 @@
+import { getRelicIcon } from './relicIcons.js';
+
 export function mountSummaryView(stageEl, { result, runState, cardCatalog, relicCatalog, onBackHome }) {
   const elapsedSec = Math.max(1, Math.floor((Date.now() - (runState.startedAt || Date.now())) / 1000));
   const mins = String(Math.floor(elapsedSec / 60)).padStart(2, '0');
@@ -34,7 +36,7 @@ export function mountSummaryView(stageEl, { result, runState, cardCatalog, relic
                 : runState.relics
                     .map((id) => {
                       const r = relicMap.get(id);
-                      return `<span class="relic-pill" title="${r?.text || ''}">${r?.name || id}</span>`;
+                      return `<span class="relic-pill" title="${r?.text || ''}">${getRelicIcon(id)} ${r?.name || id}</span>`;
                     })
                     .join('')
             }

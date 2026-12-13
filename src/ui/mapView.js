@@ -1,4 +1,5 @@
 import { getStageAmbientHtml } from './ambientLayer.js';
+import { getRelicIcon } from './relicIcons.js';
 
 const NODE_META = {
   battle: { label: '戰鬥', icon: '⚔' },
@@ -108,7 +109,7 @@ export function mountMapView(stageEl, runState, relicCatalog, onSelectNode, onEd
           runState.relics.length === 0
             ? '<span class="muted">尚未獲得遺物</span>'
             : runState.relics
-                .map((id) => `<span class="relic-pill" title="${relicMap.get(id)?.text || ''}">${relicMap.get(id)?.name || id}</span>`)
+                .map((id) => `<span class="relic-pill" title="${relicMap.get(id)?.text || ''}">${getRelicIcon(id)} ${relicMap.get(id)?.name || id}</span>`)
                 .join('')
         }
       </div>

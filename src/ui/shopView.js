@@ -1,5 +1,6 @@
 import { buyShopCard, buyShopRelic, removeShopCard } from '../engine/index.js';
 import { renderCardArtHtml, renderRarityGemHtml } from './cardArt.js';
+import { getRelicIcon } from './relicIcons.js';
 
 export function mountShopView(stageEl, runState, inventory, cardCatalog, onLeave) {
   let removingCard = false;
@@ -62,7 +63,7 @@ export function mountShopView(stageEl, runState, inventory, cardCatalog, onLeave
                 inventory.relicItem
                   ? `
                 <div class="shop-service-box">
-                  <h4>${inventory.relicItem.relic.name}</h4>
+                  <h4>${getRelicIcon(inventory.relicItem.relic.id)} ${inventory.relicItem.relic.name}</h4>
                   <p>${inventory.relicItem.relic.text}</p>
                   <button
                     class="btn ${!inventory.relicItem.sold && runState.tickets >= inventory.relicItem.price ? 'primary' : ''}"
