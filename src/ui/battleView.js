@@ -195,6 +195,11 @@ function formatLogEvents(turn, events) {
           `[第${turn}回] ${LANE_LABELS[ev.lane]} ${ev.side === 'player' ? '我方' : '敵方'}單位回復 +${ev.amount}（${SOURCE_LABELS[ev.source] || ev.source}），現 ${ev.remainingHp} 血`
         );
         break;
+      case 'UNIT_BUFFED':
+        lines.push(
+          `[第${turn}回] ${LANE_LABELS[ev.lane]} 我方單位生命上限與當前生命 +${ev.hpDelta}`
+        );
+        break;
       case 'CORE_DAMAGED':
         lines.push(
           `[第${turn}回] 敵方水閘受傷 -${ev.amount}（${SOURCE_LABELS[ev.source] || ev.source}），剩 ${ev.remainingHp} 血`
@@ -473,7 +478,9 @@ export function mountBattleView(stageEl, initialState, onBattleEnd, onStateChang
 
         <footer class="bottom-bar">
           <button class="pile-box pile-btn" data-view-pile="draw" title="點擊查看抽牌堆">抽牌堆<br/><strong>${state.drawPile.length}</strong></button>
-          <div class="hand-row">
+          <div class="hand-center-wrap">
+            <div class="hand-inspect-hint">💡 長按卡片可以放大查看完整說明（電腦可按右鍵或點 ⓘ）</div>
+            <div class="hand-row">
             ${state.hand
               .map((card, idx) => {
                 const isSelected = selection?.mode === 'card' && selection.handIndex === idx;
@@ -521,6 +528,7 @@ export function mountBattleView(stageEl, initialState, onBattleEnd, onStateChang
                 `;
               })
               .join('')}
+            </div>
           </div>
           <button class="pile-box pile-btn" data-view-pile="discard" title="點擊查看棄牌堆">棄牌堆<br/><strong>${state.discardPile.length}</strong></button>
           <button class="btn end-turn-btn ${shouldHighlightEndTurn ? 'end-turn-highlight' : ''}" data-end-turn ${state.result || state.pendingDiscard > 0 ? 'disabled' : ''}>
@@ -699,36 +707,45 @@ export function mountBattleView(stageEl, initialState, onBattleEnd, onStateChang
       render();
     });
 
-    stageEl.querySelectorAll('[data-lane]').forEach((row) => {
-      row.addEventListener('click', () => {
-        const lane = row.dataset.lane;
-        if (selection?.mode === 'hero_skill') {
-          handleAction({ type: 'USE_HERO_SKILL', lane });
-        } else if (selection?.mode === 'card') {
-          const card = state.hand[selection.handIndex];
-          const mode = getCardTargetMode(card);
-          if (mode === 'lane') {
+    function trySelectLane(lane) {
+      if (selection?.mode === 'hero_skill') {
+        handleAction({ type: 'USE_HERO_SKILL', lane });
+        return true;
+      }
+      if (selection?.mode === 'card') {
+        const card = state.hand[selection.handIndex];
+        const mode = getCardTargetMode(card);
+        if (mode === 'lane') {
+          handleAction({
+            type: 'PLAY_CARD',
+            handIndex: selection.handIndex,
+            target: { lane }
+          });
+          return true;
+        }
+        if (mode === 'two_lanes') {
+          const picked = selection.pickedLanes || [];
+          if (picked.includes(lane)) return true;
+          if (picked.length === 0) {
+            selection.pickedLanes = [lane];
+            statusMsg = `已選第 1 條水道（${LANE_LABELS[lane]}），請選第 2 條水道。`;
+            render();
+          } else {
             handleAction({
               type: 'PLAY_CARD',
               handIndex: selection.handIndex,
-              target: { lane }
+              target: { lanes: [picked[0], lane] }
             });
-          } else if (mode === 'two_lanes') {
-            const picked = selection.pickedLanes || [];
-            if (picked.includes(lane)) return;
-            if (picked.length === 0) {
-              selection.pickedLanes = [lane];
-              statusMsg = `已選第 1 條水道（${LANE_LABELS[lane]}），請選第 2 條水道。`;
-              render();
-            } else {
-              handleAction({
-                type: 'PLAY_CARD',
-                handIndex: selection.handIndex,
-                target: { lanes: [picked[0], lane] }
-              });
-            }
           }
+          return true;
         }
+      }
+      return false;
+    }
+
+    stageEl.querySelectorAll('[data-lane]').forEach((row) => {
+      row.addEventListener('click', () => {
+        trySelectLane(row.dataset.lane);
       });
     });
 
@@ -763,11 +780,15 @@ export function mountBattleView(stageEl, initialState, onBattleEnd, onStateChang
 
     stageEl.querySelectorAll('[data-player-slot]').forEach((el) => {
       el.addEventListener('click', (e) => {
+        const [lane, slot] = el.dataset.playerSlot.split(':');
+        if (trySelectLane(lane)) {
+          e.stopPropagation();
+          return;
+        }
         e.stopPropagation();
         if (selection?.mode !== 'card') return;
         const card = state.hand[selection.handIndex];
         if (getCardTargetMode(card) !== 'empty_player_slot') return;
-        const [lane, slot] = el.dataset.playerSlot.split(':');
         handleAction({
           type: 'PLAY_CARD',
           handIndex: selection.handIndex,
@@ -780,6 +801,7 @@ export function mountBattleView(stageEl, initialState, onBattleEnd, onStateChang
       el.addEventListener('click', (e) => {
         e.stopPropagation();
         const [lane, slot] = el.dataset.playerUnit.split(':');
+        if (trySelectLane(lane)) return;
         if (selection?.mode === 'card') {
           const card = state.hand[selection.handIndex];
           if (getCardTargetMode(card) === 'hero_or_friendly_unit') {
@@ -820,6 +842,7 @@ export function mountBattleView(stageEl, initialState, onBattleEnd, onStateChang
       el.addEventListener('click', (e) => {
         e.stopPropagation();
         const [lane, slot] = el.dataset.enemyUnit.split(':');
+        if (trySelectLane(lane)) return;
         if (selection?.mode === 'card') {
           const card = state.hand[selection.handIndex];
           if (getCardTargetMode(card) === 'enemy_unit') {

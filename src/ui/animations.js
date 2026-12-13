@@ -101,6 +101,13 @@ export function playBattleEvents(stageEl, events, fastMode = false) {
       if (targetEl) {
         spawnFloatingNumber(targetEl, `+${ev.amount}`, 'heal');
       }
+    } else if (ev.type === 'UNIT_BUFFED') {
+      const targetEl = stageEl.querySelector(
+        `[data-player-unit="${ev.lane}:${ev.slot}"]`
+      );
+      if (targetEl) {
+        spawnFloatingNumber(targetEl, `+${ev.hpDelta} 血`, 'heal');
+      }
     } else if (ev.type === 'CORE_DAMAGED') {
       soundManager.playDamage();
       const coreEl = stageEl.querySelector('[data-core-target]');

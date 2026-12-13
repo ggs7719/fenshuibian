@@ -1851,6 +1851,34 @@ html:-webkit-full-screen #stage,
   z-index: 4;
 }
 
+.hand-center-wrap {
+  flex: 1;
+  height: 100%;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.hand-inspect-hint {
+  font-size: 11px;
+  line-height: 1.2;
+  color: #4a453d;
+  text-align: center;
+  flex-shrink: 0;
+  padding: 1px 6px;
+}
+
+.hand-center-wrap .hand-row {
+  flex: 1;
+  min-height: 0;
+  height: auto;
+}
+
+#stage.stage-mobile-landscape .hand-inspect-hint {
+  font-size: 13px;
+}
+
 /* Mobile & Tablet Fullscreen Card/Enemy Inspect Modal */
 @media (max-width: 1024px), (hover: none) and (pointer: coarse) {
   .inspect-overlay {
@@ -1863,21 +1891,68 @@ html:-webkit-full-screen #stage,
     max-height: none !important;
     border-radius: 0 !important;
     border: none !important;
-    padding: 20px 28px !important;
-    overflow-y: auto;
+    padding: 22px 32px !important;
+    gap: 26px !important;
+    align-items: stretch !important;
+    overflow: hidden;
+  }
+  .inspect-left {
+    width: 38% !important;
+    max-width: 440px;
+    justify-content: space-between;
+  }
+  .inspect-art-wrap {
+    width: 100% !important;
+    height: auto !important;
+    flex: 1;
+    min-height: 0;
+  }
+  .inspect-meta {
+    flex-direction: row;
+    justify-content: space-between;
+    font-size: 16px;
+    padding: 8px 12px;
+    background: rgba(231, 223, 209, 0.72);
+    border-radius: 6px;
+  }
+  .inspect-right {
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 0;
   }
   .inspect-title-row h3 {
-    font-size: 26px;
+    font-size: 32px;
   }
-  .inspect-type-stats,
-  .inspect-effect-box,
+  .inspect-cost {
+    font-size: 19px;
+    padding: 4px 14px;
+  }
+  .inspect-type-stats {
+    font-size: 18px;
+  }
+  .inspect-effect-box {
+    font-size: 20px;
+    padding: 14px 18px;
+    line-height: 1.55;
+  }
+  .inspect-skills {
+    flex: 1;
+    max-height: none !important;
+    overflow-y: auto;
+    gap: 8px;
+  }
+  .inspect-skills h4 {
+    font-size: 17px;
+  }
   .inspect-skill-item {
-    font-size: 16px;
+    font-size: 17px;
+    padding: 10px 14px;
     line-height: 1.5;
   }
   .inspect-right .btn {
-    font-size: 17px;
-    padding: 10px 18px;
+    font-size: 19px;
+    padding: 12px 24px;
+    align-self: flex-end;
   }
 }
 
