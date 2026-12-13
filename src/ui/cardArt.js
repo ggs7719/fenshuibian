@@ -3,11 +3,14 @@ import { renderInkSvgArt } from './inkSvgArt.js';
 const ART_FOCUS_POSITIONS = {
   canal_child: 'center 6%',
   blacksmith_apprentice: 'center 6%',
-  escort_guard: 'center 5%',
-  counterflow_angler: 'center 6%',
+  escort_guard: 'center 36%',
+  counterflow_angler: 'center 36%',
   canal_rusher: 'center 5%',
-  night_watchman: 'center 5%',
-  old_master_shen_yuan: 'center 5%'
+  night_watchman: 'center 36%',
+  old_master_shen_yuan: 'center 35%',
+  hoarder_carter: 'center 42%',
+  water_curtain: 'center 45%',
+  water_carrier: 'center 40%'
 };
 
 const PAINTED_IDS = new Set([
@@ -56,6 +59,7 @@ const PAINTED_IDS = new Set([
   'iron_gate_guard',
   'abacus_liu',
   'wave_turner',
+  'enemy_sluice_gate',
   '../boss_luosandao'
 ]);
 

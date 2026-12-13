@@ -48,17 +48,21 @@ export {
 } from './shop.js';
 export { pickRandomEvent, resolveEventOption } from './events.js';
 export {
+  ENDLESS_STORAGE_KEY,
   PROFILES_STORAGE_KEY,
   RUN_STORAGE_KEY,
   SETTINGS_STORAGE_KEY,
+  clearEndlessState,
   clearRunSnapshot,
   createAnonymousProfile,
   exportActiveProgressCode,
   getActiveProfileId,
   importProgressCode,
+  loadEndlessState,
   loadProfiles,
   loadRunSnapshot,
   loadSettings,
+  saveEndlessState,
   saveRunSnapshot,
   saveSettings,
   switchActiveProfile

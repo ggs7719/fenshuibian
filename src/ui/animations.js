@@ -42,8 +42,24 @@ export function playBattleEvents(stageEl, events, fastMode = false) {
       }
     } else if (ev.type === 'CARD_PLAYED') {
       soundManager.playPaper();
+      if (ev.target?.lane) {
+        const laneEl = stageEl.querySelector(`.lane-row[data-lane="${ev.target.lane}"]`);
+        if (laneEl) {
+          laneEl.classList.add('anim-spell-cast');
+          setTimeout(() => laneEl.classList.remove('anim-spell-cast'), fastMode ? 240 : 420);
+        }
+      }
     } else if (ev.type === 'UNIT_SUMMONED') {
       soundManager.playSummon();
+      const sel =
+        ev.side === 'enemy'
+          ? `[data-enemy-unit="${ev.lane}:${ev.slot}"]`
+          : `[data-player-unit="${ev.lane}:${ev.slot}"]`;
+      const unitEl = stageEl.querySelector(sel);
+      if (unitEl) {
+        unitEl.classList.add('anim-card-deploy');
+        setTimeout(() => unitEl.classList.remove('anim-card-deploy'), fastMode ? 280 : 480);
+      }
     } else if (ev.type === 'UNIT_DIED') {
       soundManager.playDeath();
       const slotSel =
@@ -83,6 +99,22 @@ export function playBattleEvents(stageEl, events, fastMode = false) {
         laneEl.classList.add('anim-cleanse-aura');
         setTimeout(() => laneEl.classList.remove('anim-cleanse-aura'), fastMode ? 280 : 520);
       }
+    } else if (ev.type === 'LANE_POLLUTED') {
+      soundManager.playDamage();
+      const laneEl = stageEl.querySelector(`.lane-row[data-lane="${ev.lane}"]`);
+      if (laneEl) {
+        laneEl.classList.add('anim-lane-polluted');
+        setTimeout(() => laneEl.classList.remove('anim-lane-polluted'), fastMode ? 320 : 600);
+        const ctrlEl = laneEl.querySelector('.lane-controls');
+        if (ctrlEl) {
+          spawnFloatingNumber(ctrlEl, '☠️ 水道受污染！', 'pollute');
+        }
+      }
+    } else if (ev.type === 'POLLUTION_BLOCKED') {
+      const ctrlEl = stageEl.querySelector(`.lane-row[data-lane="${ev.lane}"] .lane-controls`);
+      if (ctrlEl) {
+        spawnFloatingNumber(ctrlEl, '🛡 免疫污染', 'heal');
+      }
     } else if (ev.type === 'FLOOD_TRIGGERED') {
       soundManager.playWater();
       const laneEl = stageEl.querySelector(`.lane-row[data-lane="${ev.lane}"]`);
@@ -108,6 +140,10 @@ export function playBattleEvents(stageEl, events, fastMode = false) {
       const targetEl = stageEl.querySelector(sel);
       if (targetEl) {
         targetEl.classList.add('anim-hit-shake');
+        if (ev.source === 'pollution') {
+          targetEl.classList.add('anim-pollution-tick');
+          setTimeout(() => targetEl.classList.remove('anim-pollution-tick'), fastMode ? 260 : 480);
+        }
         spawnImpactSlash(targetEl);
         spawnFloatingNumber(targetEl, `-${ev.amount}`, 'dmg');
         setTimeout(() => targetEl.classList.remove('anim-hit-shake'), fastMode ? 240 : 420);
@@ -197,6 +233,10 @@ function describeStep(stepEvents) {
     const dmgStr = dmgEv ? `（造成 ${dmgEv.amount} 傷）` : '';
     return `⚔ ${laneLabel}敵方行動：${enemyAct.intent?.label || '行動'}${dmgStr}`;
   }
+  const pollApply = stepEvents.find((e) => e.type === 'LANE_POLLUTED');
+  if (pollApply) {
+    return `☠️ ${LANE_NAMES[pollApply.lane] || ''}遭到污染！`;
+  }
   const pollDmg = stepEvents.find((e) => e.type === 'UNIT_DAMAGED' && e.source === 'pollution');
   if (pollDmg) {
     return `☠️ ${LANE_NAMES[pollDmg.lane] || ''}污染結算：我方單位受 ${pollDmg.amount} 傷`;
@@ -222,6 +262,7 @@ function groupSequentialSteps(events) {
       ev.type === 'ENEMY_INTENT_EXECUTED' ||
       ev.type === 'FLOOD_TRIGGERED' ||
       ev.type === 'HIGH_TIDE_TRIGGERED' ||
+      ev.type === 'LANE_POLLUTED' ||
       (ev.type === 'UNIT_DAMAGED' && ev.source === 'pollution') ||
       ev.type === 'HERO_HEALED'
     ) {

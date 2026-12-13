@@ -2,6 +2,7 @@ import cardsData from '../data/cards.json' with { type: 'json' };
 import relicsData from '../data/relics.json' with { type: 'json' };
 
 export const RUN_STORAGE_KEY = 'fenshuibian_run_v1';
+export const ENDLESS_STORAGE_KEY = 'fenshuibian_endless_v1';
 export const SETTINGS_STORAGE_KEY = 'fenshuibian_settings_v1';
 export const PROFILES_STORAGE_KEY = 'fenshuibian_profiles_v1';
 export const STORAGE_VERSION = 1;
@@ -109,6 +110,35 @@ export function clearRunSnapshot(storage) {
   const s = getStorage(storage);
   if (!s) return;
   const key = scopedKey(RUN_STORAGE_KEY, getActiveProfileId(s));
+  s.removeItem(key);
+}
+
+export function saveEndlessState(runState, storage) {
+  const s = getStorage(storage);
+  if (!s || !runState) return;
+  const key = scopedKey(ENDLESS_STORAGE_KEY, getActiveProfileId(s));
+  s.setItem(key, JSON.stringify({ version: STORAGE_VERSION, savedAt: Date.now(), runState }));
+}
+
+export function loadEndlessState(storage) {
+  const s = getStorage(storage);
+  if (!s) return null;
+  try {
+    const key = scopedKey(ENDLESS_STORAGE_KEY, getActiveProfileId(s));
+    const raw = s.getItem(key);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (parsed?.version !== STORAGE_VERSION || !parsed?.runState) return null;
+    return parsed.runState;
+  } catch {
+    return null;
+  }
+}
+
+export function clearEndlessState(storage) {
+  const s = getStorage(storage);
+  if (!s) return;
+  const key = scopedKey(ENDLESS_STORAGE_KEY, getActiveProfileId(s));
   s.removeItem(key);
 }
 

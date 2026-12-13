@@ -32,6 +32,7 @@ export function mountCodexView(
   initialTab = 'cards'
 ) {
   let activeTab = initialTab;
+  let showUpgraded = false;
   const rewardCards = cardCatalog.filter((c) => c.rarity !== 'starter');
   const unlockedCount = rewardCards.filter((c) => isCardUnlocked(c, unlockProgress)).length;
   const collectedSet = new Set(unlockProgress?.collectedCards || []);
@@ -39,6 +40,21 @@ export function mountCodexView(
 
   const collectedRelicSet = new Set(unlockProgress?.collectedRelics || []);
   const collectedRelicsCount = relicCatalog.filter((r) => collectedRelicSet.has(r.id)).length;
+
+  function formatCodexCardText(card, upgraded) {
+    if (!upgraded || !card.upgrade) return card.text;
+    if (card.upgrade.text) return card.upgrade.text;
+    let txt = card.text || '';
+    const baseVal = card.effects?.[0]?.value;
+    if (card.upgrade.value !== undefined && baseVal !== undefined) {
+      txt = txt.replace(String(baseVal), String(card.upgrade.value));
+    }
+    const baseNum = card.effects?.[0]?.base;
+    if (card.upgrade.base !== undefined && baseNum !== undefined) {
+      txt = txt.replace(String(baseNum), String(card.upgrade.base));
+    }
+    return txt;
+  }
 
   function render() {
     stageEl.innerHTML = `
@@ -53,6 +69,11 @@ export function mountCodexView(
             <div class="codex-tabs">
               <button class="btn ${activeTab === 'cards' ? 'primary' : ''}" id="tab-codex-cards">卡牌圖鑑</button>
               <button class="btn ${activeTab === 'relics' ? 'primary' : ''}" id="tab-codex-relics">遺物圖鑑</button>
+              ${
+                activeTab === 'cards'
+                  ? `<button class="btn ${showUpgraded ? 'accent-upgrade-toggle' : ''}" id="btn-toggle-codex-upgraded">${showUpgraded ? '✦ 強化後（＋）' : '☆ 切換強化預覽'}</button>`
+                  : ''
+              }
             </div>
           </div>
           <button class="btn" id="btn-codex-back">返回主畫面</button>
@@ -73,19 +94,24 @@ export function mountCodexView(
                     </div>
                   `;
                 }
+                const upg = showUpgraded && Boolean(card.upgrade);
+                const cost = upg && card.upgrade?.cost !== undefined ? card.upgrade.cost : card.cost;
+                const atk = upg && card.upgrade?.atk !== undefined ? card.upgrade.atk : card.atk;
+                const hp = upg && card.upgrade?.hp !== undefined ? card.upgrade.hp : card.hp;
+                const text = formatCodexCardText(card, upg);
                 return `
-                  <div class="codex-card rarity-${card.rarity} type-${card.type}" data-card-id="${card.id}" title="點擊或右鍵查看詳細說明">
+                  <div class="codex-card rarity-${card.rarity} type-${card.type} ${upg ? 'codex-upgraded' : ''}" data-card-id="${card.id}" data-card-upgraded="${upg ? '1' : '0'}" title="點擊或右鍵查看詳細說明">
                     ${renderRarityGemHtml(card.rarity)}
                     <div class="card-top">
-                      <span class="card-cost">${card.cost}水</span>
+                      <span class="card-cost ${upg && card.upgrade?.cost !== undefined ? 'cost-discounted' : ''}">${cost}水</span>
                       <span class="card-type-badge badge-${card.type}">${card.type === 'unit' ? '單位' : card.type === 'building' ? '建築' : '法術'}</span>
                       <span class="card-rarity rarity-tag-${card.rarity}">${RARITY_LABELS[card.rarity]}</span>
                     </div>
                     ${renderCardArtHtml(card)}
-                    <div class="card-name">${card.name}${collectedSet.has(card.id) ? ' ★' : ''}</div>
-                    <div class="card-text">${card.text}</div>
+                    <div class="card-name">${card.name}${upg ? '＋' : ''}${collectedSet.has(card.id) ? ' ★' : ''}</div>
+                    <div class="card-text">${text}</div>
                     <div class="card-stats stats-${card.type}">
-                      ${card.type === 'unit' ? `攻 ${card.atk} ／ 血 ${card.hp}` : card.type === 'building' ? `⛩ 耐久 ${card.hp}` : '✦ 即時法術'}
+                      ${card.type === 'unit' ? `攻 ${atk} ／ 血 ${hp}` : card.type === 'building' ? `⛩ 耐久 ${hp}` : '✦ 即時法術'}
                     </div>
                   </div>
                 `;
@@ -129,6 +155,10 @@ export function mountCodexView(
     });
     stageEl.querySelector('#tab-codex-relics').addEventListener('click', () => {
       activeTab = 'relics';
+      render();
+    });
+    stageEl.querySelector('#btn-toggle-codex-upgraded')?.addEventListener('click', () => {
+      showUpgraded = !showUpgraded;
       render();
     });
     stageEl.querySelector('#btn-codex-back').addEventListener('click', onBack);

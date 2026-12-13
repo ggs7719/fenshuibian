@@ -7,6 +7,7 @@ import {
   UNLOCK_BATCH_LABELS,
   advanceEndlessCycle,
   applyPostBattleRecovery,
+  clearEndlessState,
   clearRunSnapshot,
   createAnonymousProfile,
   createBattle,
@@ -16,6 +17,7 @@ import {
   generateBattleRewards,
   generateShopInventory,
   importProgressCode,
+  loadEndlessState,
   loadProfiles,
   loadRunSnapshot,
   loadSettings,
@@ -119,6 +121,11 @@ function showHome() {
       if (savedSnapshot?.runState?.mode === 'endless') {
         const layer = savedSnapshot.runState.totalLayer || savedSnapshot.runState.currentLayer || 0;
         if (layer > 0) recordRunStats(layer, false, undefined, true);
+        const preserved = {
+          ...savedSnapshot.runState,
+          heroHp: Math.max(1, savedSnapshot.runState.heroHp || savedSnapshot.runState.heroMaxHp)
+        };
+        saveEndlessState(preserved);
       }
       clearRunSnapshot();
       showHome();
@@ -133,8 +140,23 @@ function showHome() {
       });
       showMap();
     },
-    onStartEndless: (seed, startingRelicIds) => {
+    onStartEndless: (seed, startingRelicIds, options = {}) => {
       soundManager.playPaper();
+      if (!options.reset) {
+        const savedEndless = loadEndlessState();
+        if (savedEndless) {
+          currentRun = {
+            ...savedEndless,
+            heroHp: Math.max(1, savedEndless.heroHp || savedEndless.heroMaxHp || 20),
+            relics: [...new Set(startingRelicIds || savedEndless.relics || [])]
+          };
+          saveEndlessState(currentRun);
+          showMap();
+          return;
+        }
+      } else {
+        clearEndlessState();
+      }
       const progress = loadUnlockProgress();
       currentRun = createEndlessRun({
         seed,
@@ -142,6 +164,7 @@ function showHome() {
         collectedCards: progress.collectedCards,
         startingRelicIds
       });
+      saveEndlessState(currentRun);
       showMap();
     },
     onOpenCodex: () => {
@@ -178,6 +201,9 @@ function resumeFromSnapshot(snap) {
 
 function showMap() {
   soundManager.setBgmMode('ambient');
+  if (currentRun?.mode === 'endless') {
+    saveEndlessState(currentRun);
+  }
   saveRunSnapshot({ screen: 'map', runState: currentRun });
   mountMapView(
     stageEl,
@@ -194,6 +220,10 @@ function showMap() {
           recordRunStats(reachedLayer, false, undefined, true);
         }
         syncDeckToCollected(currentRun);
+        saveEndlessState({
+          ...currentRun,
+          heroHp: Math.max(1, currentRun.heroHp || currentRun.heroMaxHp || 20)
+        });
       }
       clearRunSnapshot();
       showHome();
@@ -207,6 +237,12 @@ function showSummary(result) {
   const reachedLayer = isEndless ? currentRun.totalLayer || currentRun.currentLayer : currentRun.currentLayer;
   recordRunStats(reachedLayer, result === 'victory', undefined, isEndless);
   syncDeckToCollected(currentRun);
+  if (isEndless) {
+    saveEndlessState({
+      ...currentRun,
+      heroHp: currentRun.heroMaxHp || 20
+    });
+  }
   clearRunSnapshot();
   mountSummaryView(stageEl, {
     result,

@@ -1,3 +1,4 @@
+import { loadEndlessState } from '../engine/index.js';
 import { getStageAmbientHtml } from './ambientLayer.js';
 import { getRelicIcon } from './relicIcons.js';
 import { isFullscreen, toggleFullscreen, tryEnterFullscreen } from './scale.js';
@@ -31,6 +32,7 @@ export function mountHomeView(
   const collectedCount = (unlockProgress?.collectedCards || []).length;
   const collectedRelics = unlockProgress?.collectedRelics || [];
   const collectedRelicSet = new Set(collectedRelics);
+  const savedEndless = loadEndlessState();
   const stats = unlockProgress?.stats || { runs: 0, wins: 0, bestLayer: 0, endlessBestLayer: 0 };
   const hasClearedStandard =
     (stats.wins || 0) > 0 || (unlockProgress?.batches || []).includes('U3');
@@ -39,7 +41,9 @@ export function mountHomeView(
   let backupMsg = '';
   let shareMsg = '';
   let customSeed = '';
-  let selectedEndlessRelics = new Set(collectedRelics);
+  let selectedEndlessRelics = new Set(
+    savedEndless?.relics?.length ? savedEndless.relics : collectedRelics
+  );
 
   const SHARE_URL = 'https://ggs7719.github.io/fenshuibian/';
   const SHARE_TEXT = '我正在玩水墨水利策略卡牌遊戲《分水汴》！快來一起引水抗旱、調度三渠！';
@@ -244,8 +248,12 @@ export function mountHomeView(
             <div class="modal modal-wide endless-prep-modal">
               <h3>🌊 無盡模式出征整備</h3>
               <p class="muted">
-                無盡模式每 10 層擊敗羅三刀後將進入下一輪且敵人逐步增強，並記錄您走到的最高層數（目前紀錄：<strong>第 ${stats.endlessBestLayer || 0} 層</strong>）。<br/>
-                已收錄卡牌（<strong>${collectedCount} 張</strong>）可於開局抽入及戰鬥／商店取得！
+                無盡模式進度與牌組會永久保留，每次啟程皆延續上次遊玩的層數（目前紀錄：<strong>第 ${stats.endlessBestLayer || 0} 層</strong>）。<br/>
+                ${
+                  savedEndless
+                    ? `<strong>上次進度：第 ${savedEndless.totalLayer || 0} 層（第 ${savedEndless.endlessCycle || 1} 輪）｜牌組 ${(savedEndless.deck || []).length + (savedEndless.reserve || []).length} 張</strong>`
+                    : `已收錄卡牌（<strong>${collectedCount} 張</strong>）可於開局抽入及戰鬥／商店取得！`
+                }
               </p>
               <div class="endless-relic-section">
                 <div class="endless-relic-header">
@@ -277,7 +285,8 @@ export function mountHomeView(
               </div>
               <div class="endless-prep-actions">
                 <button class="btn" id="btn-close-home-modal">取消</button>
-                <button class="btn primary" id="btn-confirm-endless">啟程無盡水都</button>
+                ${savedEndless ? '<button class="btn danger" id="btn-reset-endless">重新由第 1 層開始</button>' : ''}
+                <button class="btn primary" id="btn-confirm-endless">${savedEndless ? `延續無盡（第 ${savedEndless.totalLayer || 0} 層）` : '啟程無盡水都'}</button>
               </div>
             </div>
           </div>
@@ -430,7 +439,14 @@ export function mountHomeView(
         tryEnterFullscreen();
       }
       modalMode = null;
-      onStartEndless(parseSeedInput(), [...selectedEndlessRelics]);
+      onStartEndless(parseSeedInput(), [...selectedEndlessRelics], { reset: false });
+    });
+    stageEl.querySelector('#btn-reset-endless')?.addEventListener('click', () => {
+      if (window.matchMedia('(pointer: coarse)').matches) {
+        tryEnterFullscreen();
+      }
+      modalMode = null;
+      onStartEndless(parseSeedInput(), [...selectedEndlessRelics], { reset: true });
     });
 
     stageEl.querySelector('#btn-open-codex').addEventListener('click', onOpenCodex);

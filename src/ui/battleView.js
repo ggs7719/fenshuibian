@@ -251,6 +251,7 @@ export function mountBattleView(stageEl, initialState, onBattleEnd, onStateChang
   let turnStartSnapshot = JSON.parse(JSON.stringify(state));
   let turnStartLogLength = battleLog.length;
   let hasTurnActions = false;
+  let prevHandInstanceIds = new Set();
 
   soundManager.setBgmMode('battle');
   if (onStateChange) onStateChange(state);
@@ -263,6 +264,8 @@ export function mountBattleView(stageEl, initialState, onBattleEnd, onStateChang
         displayState.lanes[ev.lane].polluted = true;
       } else if (ev.type === 'LANE_CLEANSED' && displayState.lanes[ev.lane]) {
         displayState.lanes[ev.lane].polluted = false;
+      } else if (ev.type === 'LANE_POLLUTED' && displayState.lanes[ev.lane]) {
+        displayState.lanes[ev.lane].polluted = true;
       } else if (ev.type === 'HERO_DAMAGED' || ev.type === 'HERO_HEALED') {
         displayState.hero.hp = ev.remainingHp;
       } else if (ev.type === 'CORE_DAMAGED' || ev.type === 'CORE_HEALED') {
@@ -592,11 +595,15 @@ export function mountBattleView(stageEl, initialState, onBattleEnd, onStateChang
           <div class="hand-center-wrap">
             <div class="hand-inspect-hint">💡 長按卡片可以放大查看完整說明（電腦可按右鍵或點 ⓘ）</div>
             <div class="hand-row">
-            ${state.hand
-              .map((card, idx) => {
-                const isSelected = selection?.mode === 'card' && selection.handIndex === idx;
-                const isDiscardMode = state.pendingDiscard > 0;
-                const baseCost = getCardEffectiveCost(state, card, null);
+            ${(() => {
+              let drawStagger = 0;
+              return state.hand
+                .map((card, idx) => {
+                  const isSelected = selection?.mode === 'card' && selection.handIndex === idx;
+                  const isDiscardMode = state.pendingDiscard > 0;
+                  const isNewlyDrawn = !isAnimating && !prevHandInstanceIds.has(card.instanceId);
+                  const drawDelayMs = isNewlyDrawn ? Math.min(drawStagger++, 6) * 55 : 0;
+                  const baseCost = getCardEffectiveCost(state, card, null);
                 const minCost =
                   card.type === 'unit'
                     ? Math.min(
@@ -613,14 +620,15 @@ export function mountBattleView(stageEl, initialState, onBattleEnd, onStateChang
                 const kwTip = (card.keywords || [])
                   .map((kw) => (KEYWORD_TIPS[kw] ? `${kw}：${KEYWORD_TIPS[kw]}` : kw))
                   .join('｜');
-                return `
+                  return `
                   <button
-                    class="card rarity-${card.rarity} type-${card.type} ${isSelected ? 'selected' : ''} ${isDiscardMode ? 'targetable' : ''} ${!affordable ? 'unaffordable' : ''}"
+                    class="card rarity-${card.rarity} type-${card.type} ${isSelected ? 'selected' : ''} ${isDiscardMode ? 'targetable' : ''} ${!affordable ? 'unaffordable' : ''} ${isNewlyDrawn ? 'anim-card-drawn' : ''}"
                     data-card-index="${idx}"
                     data-card-id="${card.id}"
                     data-card-upgraded="${card.upgraded ? '1' : '0'}"
                     title="${kwTip ? `${kwTip}｜` : ''}點擊或右鍵查看詳細說明"
                     data-affordable="${affordable ? '1' : '0'}"
+                    ${isNewlyDrawn ? `style="animation-delay:${drawDelayMs}ms;"` : ''}
                   >
                     <div class="card-top">
                       <span class="card-cost ${baseCost > card.cost ? 'cost-increased' : hasDiscount ? 'cost-discounted' : ''}">
@@ -637,8 +645,9 @@ export function mountBattleView(stageEl, initialState, onBattleEnd, onStateChang
                     </div>
                   </button>
                 `;
-              })
-              .join('')}
+                })
+                .join('');
+            })()}
             </div>
           </div>
           <button class="pile-box pile-btn" data-view-pile="discard" title="點擊查看棄牌堆">棄牌堆<br/><strong>${state.discardPile.length}</strong></button>
@@ -665,6 +674,9 @@ export function mountBattleView(stageEl, initialState, onBattleEnd, onStateChang
       </div>
     `;
 
+    if (!isAnimating) {
+      prevHandInstanceIds = new Set(state.hand.map((c) => c.instanceId));
+    }
     bindEvents();
   }
 

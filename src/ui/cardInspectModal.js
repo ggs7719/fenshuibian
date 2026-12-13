@@ -193,6 +193,21 @@ export function showCardInspectModal(parentEl, cardDef, upgraded = false) {
   const cost = upgraded && cardDef.upgrade?.cost !== undefined ? cardDef.upgrade.cost : cardDef.cost;
   const atk = upgraded && cardDef.upgrade?.atk !== undefined ? cardDef.upgrade.atk : cardDef.atk;
   const hp = upgraded && cardDef.upgrade?.hp !== undefined ? cardDef.upgrade.hp : cardDef.hp;
+  let effectText = cardDef.text || '';
+  if (upgraded && cardDef.upgrade) {
+    if (cardDef.upgrade.text) {
+      effectText = cardDef.upgrade.text;
+    } else {
+      const baseVal = cardDef.effects?.[0]?.value;
+      if (cardDef.upgrade.value !== undefined && baseVal !== undefined) {
+        effectText = effectText.replace(String(baseVal), String(cardDef.upgrade.value));
+      }
+      const baseNum = cardDef.effects?.[0]?.base;
+      if (cardDef.upgrade.base !== undefined && baseNum !== undefined) {
+        effectText = effectText.replace(String(baseNum), String(cardDef.upgrade.base));
+      }
+    }
+  }
 
   // Collect all relevant skill/keyword explanations
   const matchedSkills = SKILL_GLOSSARY.filter(
@@ -241,7 +256,7 @@ export function showCardInspectModal(parentEl, cardDef, upgraded = false) {
                 : '法術卡'
           }
         </div>
-        <div class="inspect-effect-box">${cardDef.text}</div>
+        <div class="inspect-effect-box">${effectText}</div>
 
         <div class="inspect-lore-story">
           <h4>人物／背景典故</h4>
@@ -267,6 +282,11 @@ export function showCardInspectModal(parentEl, cardDef, upgraded = false) {
 
         <div class="inspect-footer-row">
           <span class="inspect-wave-ornament">〰 臨汴水經 〰</span>
+          ${
+            cardDef.upgrade
+              ? `<button class="btn" id="btn-inspect-toggle-upgrade">${upgraded ? '查看基礎版' : '查看強化版（＋）'}</button>`
+              : ''
+          }
           <button class="btn primary" id="btn-close-inspect">關閉（或點擊空白處）</button>
         </div>
       </div>
@@ -276,6 +296,9 @@ export function showCardInspectModal(parentEl, cardDef, upgraded = false) {
   overlay.addEventListener('click', (e) => {
     if (e.target === overlay || e.target.id === 'btn-close-inspect') {
       overlay.remove();
+    } else if (e.target.id === 'btn-inspect-toggle-upgrade') {
+      overlay.remove();
+      showCardInspectModal(parentEl, cardDef, !upgraded);
     }
   });
 
@@ -356,6 +379,9 @@ export function showEnemyInspectModal(parentEl, enemyDef) {
   overlay.addEventListener('click', (e) => {
     if (e.target === overlay || e.target.id === 'btn-close-inspect') {
       overlay.remove();
+    } else if (e.target.id === 'btn-inspect-toggle-upgrade') {
+      overlay.remove();
+      showCardInspectModal(parentEl, cardDef, !upgraded);
     }
   });
 
