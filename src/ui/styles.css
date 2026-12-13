@@ -1497,14 +1497,14 @@ body.pseudo-fullscreen #stage {
 /* Card Inspect Modal */
 .inspect-overlay { z-index: 150; }
 .inspect-modal {
-  width: 960px;
-  min-height: 540px;
-  max-height: 640px;
+  width: 1180px;
+  min-height: 640px;
+  max-height: 690px;
   display: flex;
   align-items: stretch;
   gap: 28px;
   text-align: left;
-  padding: 26px 34px;
+  padding: 24px 32px;
   position: relative;
   overflow: hidden;
   border: 3px solid #5c4b37;
@@ -1577,28 +1577,28 @@ body.pseudo-fullscreen #stage {
   flex-direction: row;
   justify-content: space-between;
   gap: 8px;
-  font-size: 15px;
+  font-size: 20px;
   font-weight: bold;
   color: #3a352f;
-  padding: 7px 12px;
+  padding: 8px 12px;
   background: rgba(231, 223, 209, 0.78);
   border: 1px solid #bfb49f;
   border-radius: 6px;
 }
 .inspect-lore-note {
-  padding: 10px 12px;
+  padding: 12px 14px;
   background: rgba(255, 252, 244, 0.85);
   border: 1.5px dashed #9c8f7a;
   border-radius: 8px;
-  font-size: 14px;
-  line-height: 1.5;
+  font-size: 20px;
+  line-height: 1.45;
   color: #3a352f;
 }
 .inspect-lore-note strong {
   display: block;
   color: #2b6e7d;
-  font-size: 15px;
-  margin-bottom: 3px;
+  font-size: 22px;
+  margin-bottom: 4px;
 }
 .inspect-lore-note.enemy-lore strong {
   color: #a8322d;
@@ -1621,39 +1621,40 @@ body.pseudo-fullscreen #stage {
   border-bottom: 2px solid #bfb49f;
   padding-bottom: 8px;
 }
-.inspect-title-row h3 { margin: 0; font-size: 30px; }
+.inspect-title-row h3 { margin: 0; font-size: 42px; }
 .inspect-cost {
-  padding: 4px 14px;
+  padding: 6px 18px;
   background: #2b6e7d;
   color: #fff;
-  border-radius: 14px;
-  font-size: 18px;
+  border-radius: 16px;
+  font-size: 28px;
   font-weight: bold;
 }
-.inspect-type-stats { font-size: 18px; font-weight: bold; color: #4a453d; }
+.inspect-type-stats { font-size: 28px; font-weight: bold; color: #4a453d; }
 .inspect-effect-box {
-  padding: 14px 18px;
+  padding: 16px 20px;
   background: #efe7d6;
-  border: 1.5px solid #bfb49f;
+  border: 2px solid #bfb49f;
   border-radius: 8px;
-  font-size: 20px;
-  line-height: 1.6;
+  font-size: 36px;
+  font-weight: 600;
+  line-height: 1.45;
 }
 .inspect-skills {
   flex: 1;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 10px;
   overflow-y: auto;
 }
-.inspect-skills h4 { margin: 0; font-size: 17px; color: #9e6b08; }
+.inspect-skills h4 { margin: 0; font-size: 26px; color: #9e6b08; }
 .inspect-skill-item {
-  font-size: 16px;
-  line-height: 1.55;
+  font-size: 30px;
+  line-height: 1.45;
   background: #faf6ed;
-  padding: 10px 14px;
-  border-left: 4px solid #2b6e7d;
-  border-radius: 4px;
+  padding: 12px 16px;
+  border-left: 5px solid #2b6e7d;
+  border-radius: 6px;
 }
 .inspect-footer-row {
   display: flex;
@@ -1664,13 +1665,13 @@ body.pseudo-fullscreen #stage {
 }
 .inspect-wave-ornament {
   font-family: "Ma Shan Zheng", "Noto Serif TC", serif;
-  font-size: 18px;
+  font-size: 24px;
   color: #7c6b53;
   letter-spacing: 3px;
 }
 .inspect-footer-row .btn {
-  font-size: 17px;
-  padding: 9px 20px;
+  font-size: 24px;
+  padding: 10px 24px;
 }
 
 /* End Turn No-Action Highlight & Calculation Log Drawer */
@@ -2030,10 +2031,13 @@ html:-webkit-full-screen #stage,
     min-height: 0;
   }
   .inspect-meta {
-    font-size: 16px;
+    font-size: 22px;
   }
   .inspect-lore-note {
-    font-size: 15px;
+    font-size: 22px;
+  }
+  .inspect-lore-note strong {
+    font-size: 24px;
   }
   .inspect-right {
     justify-content: space-between;
@@ -2041,37 +2045,37 @@ html:-webkit-full-screen #stage,
     min-height: 0;
   }
   .inspect-title-row h3 {
-    font-size: 34px;
+    font-size: 46px;
   }
   .inspect-cost {
-    font-size: 20px;
-    padding: 4px 16px;
+    font-size: 30px;
+    padding: 6px 18px;
   }
   .inspect-type-stats {
-    font-size: 19px;
+    font-size: 30px;
   }
   .inspect-effect-box {
-    font-size: 22px;
-    padding: 14px 18px;
-    line-height: 1.6;
+    font-size: 40px;
+    padding: 16px 22px;
+    line-height: 1.45;
   }
   .inspect-skills {
     flex: 1;
     max-height: none !important;
     overflow-y: auto;
-    gap: 8px;
+    gap: 10px;
   }
   .inspect-skills h4 {
-    font-size: 18px;
+    font-size: 28px;
   }
   .inspect-skill-item {
-    font-size: 18px;
-    padding: 10px 14px;
-    line-height: 1.55;
+    font-size: 32px;
+    padding: 14px 18px;
+    line-height: 1.45;
   }
   .inspect-footer-row .btn {
-    font-size: 19px;
-    padding: 12px 24px;
+    font-size: 26px;
+    padding: 12px 26px;
   }
 }
 
