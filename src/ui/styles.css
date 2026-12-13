@@ -2776,6 +2776,39 @@ html:-webkit-full-screen #stage,
   animation: none;
 }
 
+.tut-bubble-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.settings-grid {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+}
+
+.map-ink-svg {
+  width: 22px;
+  height: 22px;
+  display: inline-block;
+  vertical-align: middle;
+}
+
+.map-board-mobile .map-ink-svg {
+  width: 30px;
+  height: 30px;
+}
+
+.map-legend-bar span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+
 
 
 

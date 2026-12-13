@@ -18,15 +18,15 @@ const TUTORIAL_STEPS = [
 ];
 
 export function showTutorialOverlay(parentEl, onComplete = () => {}) {
-  const existing = parentEl.querySelector('.tutorial-fullscreen-overlay');
+  const existing = parentEl.querySelector('.tutorial-bubble');
   if (existing) existing.remove();
 
   let stepIdx = 0;
-  const overlay = document.createElement('div');
-  overlay.className = 'overlay tutorial-fullscreen-overlay';
+  const box = document.createElement('div');
+  box.className = 'tutorial-bubble';
 
   function close() {
-    overlay.remove();
+    box.remove();
     onComplete();
   }
 
@@ -34,49 +34,28 @@ export function showTutorialOverlay(parentEl, onComplete = () => {}) {
     const step = TUTORIAL_STEPS[stepIdx];
     const isFirst = stepIdx === 0;
     const isLast = stepIdx === TUTORIAL_STEPS.length - 1;
-    overlay.innerHTML = `
-      <div class="modal tutorial-fullscreen-modal">
-        <div class="tut-fs-header">
-          <div class="tut-fs-tabs">
-            ${TUTORIAL_STEPS.map(
-              (_, i) =>
-                `<button type="button" class="btn btn-sm ${i === stepIdx ? 'primary' : ''}" data-tut-tab="${i}">第 ${i + 1} 課</button>`
-            ).join('')}
-          </div>
-          <button type="button" class="btn btn-sm" id="btn-tut-close" aria-label="關閉教學">✕ 關閉</button>
-        </div>
-
-        <div class="tut-fs-body">
-          <div class="tut-fs-badge">新手指引（${stepIdx + 1} / ${TUTORIAL_STEPS.length}）</div>
-          <h2 class="tut-fs-title">${step.title}</h2>
-          <p class="tut-fs-text">${step.text}</p>
-        </div>
-
-        <div class="tut-fs-actions">
-          <button type="button" class="btn" id="btn-tut-skip">略過全部</button>
-          <div class="tut-fs-nav">
-            <button type="button" class="btn" id="btn-tut-prev" ${isFirst ? 'disabled' : ''}>上一步</button>
-            <button type="button" class="btn primary" id="btn-tut-next">${isLast ? '完成並返回戰鬥' : '下一步'}</button>
-          </div>
-        </div>
+    box.innerHTML = `
+      <div class="tut-bubble-head">
+        <div class="tut-title">${step.title}</div>
+        <button type="button" class="btn btn-sm" id="btn-tut-close" aria-label="關閉">✕</button>
+      </div>
+      <div class="tut-text">${step.text}</div>
+      <div class="tut-actions">
+        <button type="button" class="btn btn-sm" id="btn-tut-skip">略過</button>
+        <button type="button" class="btn btn-sm" id="btn-tut-prev" ${isFirst ? 'disabled' : ''}>上一步</button>
+        <button type="button" class="btn btn-sm primary" id="btn-tut-next">${isLast ? '完成' : '下一步'}</button>
       </div>
     `;
 
-    overlay.querySelector('#btn-tut-close').addEventListener('click', close);
-    overlay.querySelector('#btn-tut-skip').addEventListener('click', close);
-    overlay.querySelectorAll('[data-tut-tab]').forEach((tab) => {
-      tab.addEventListener('click', () => {
-        stepIdx = Number(tab.dataset.tutTab);
-        render();
-      });
-    });
-    overlay.querySelector('#btn-tut-prev').addEventListener('click', () => {
+    box.querySelector('#btn-tut-close').addEventListener('click', close);
+    box.querySelector('#btn-tut-skip').addEventListener('click', close);
+    box.querySelector('#btn-tut-prev').addEventListener('click', () => {
       if (stepIdx > 0) {
         stepIdx -= 1;
         render();
       }
     });
-    overlay.querySelector('#btn-tut-next').addEventListener('click', () => {
+    box.querySelector('#btn-tut-next').addEventListener('click', () => {
       if (isLast) {
         close();
       } else {
@@ -87,5 +66,5 @@ export function showTutorialOverlay(parentEl, onComplete = () => {}) {
   }
 
   render();
-  parentEl.appendChild(overlay);
+  parentEl.appendChild(box);
 }

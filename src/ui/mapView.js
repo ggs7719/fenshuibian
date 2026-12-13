@@ -1,13 +1,25 @@
 import { getStageAmbientHtml } from './ambientLayer.js';
 import { getRelicIcon } from './relicIcons.js';
 
+function renderMapInkIcon(type) {
+  const svgs = {
+    battle: '<svg class="map-ink-svg" viewBox="0 0 28 28" aria-hidden="true"><path d="M5 23 L21 7 M17 5 L23 5 L23 11 M7 5 L23 21 M5 11 L5 5 L11 5" stroke="#2c2721" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>',
+    elite: '<svg class="map-ink-svg" viewBox="0 0 28 28" aria-hidden="true"><path d="M7 10 Q14 4 21 10 L23 20 Q14 25 5 20 Z" fill="rgba(168,50,45,0.18)" stroke="#8e1e1a" stroke-width="2.2"/><path d="M9 6 L6 3 M19 6 L22 3 M10 14 L12 15 M18 14 L16 15 M11 19 Q14 17 17 19" stroke="#8e1e1a" stroke-width="2" stroke-linecap="round"/></svg>',
+    event: '<svg class="map-ink-svg" viewBox="0 0 28 28" aria-hidden="true"><rect x="7" y="5" width="14" height="18" rx="2" fill="#f7eedc" stroke="#5a452c" stroke-width="2"/><path d="M5 7 H23 M5 21 H23 M10 11 H18 M10 15 H16" stroke="#5a452c" stroke-width="1.8" stroke-linecap="round"/></svg>',
+    shop: '<svg class="map-ink-svg" viewBox="0 0 28 28" aria-hidden="true"><path d="M14 3 V6 M9 9 Q14 6 19 9 L20 18 Q14 21 8 18 Z M14 21 V25" fill="rgba(217,155,38,0.28)" stroke="#a36b09" stroke-width="2" stroke-linecap="round"/><path d="M14 9 V18" stroke="#a36b09" stroke-width="1.5"/></svg>',
+    rest: '<svg class="map-ink-svg" viewBox="0 0 28 28" aria-hidden="true"><path d="M14 4 Q21 13 21 17 A7 7 0 0 1 7 17 Q7 13 14 4 Z" fill="rgba(43,110,125,0.28)" stroke="#1b4d58" stroke-width="2"/><path d="M6 24 Q14 21 22 24" stroke="#2b6e7d" stroke-width="2" fill="none" stroke-linecap="round"/></svg>',
+    boss: '<svg class="map-ink-svg" viewBox="0 0 28 28" aria-hidden="true"><path d="M5 10 L9 5 L14 9 L19 5 L23 10 L21 21 Q14 25 7 21 Z" fill="rgba(168,50,45,0.28)" stroke="#801b17" stroke-width="2.2" stroke-linejoin="round"/><path d="M10 14 L14 18 L18 14" stroke="#801b17" stroke-width="2" fill="none" stroke-linecap="round"/></svg>'
+  };
+  return svgs[type] || svgs.battle;
+}
+
 const NODE_META = {
-  battle: { label: '戰鬥', icon: '⚔' },
-  elite: { label: '菁英', icon: '👹' },
-  event: { label: '事件', icon: '📜' },
-  shop: { label: '商店', icon: '🏮' },
-  rest: { label: '修渠', icon: '💧' },
-  boss: { label: '羅三刀', icon: '🐉' }
+  battle: { label: '戰鬥', icon: renderMapInkIcon('battle') },
+  elite: { label: '菁英', icon: renderMapInkIcon('elite') },
+  event: { label: '事件', icon: renderMapInkIcon('event') },
+  shop: { label: '商店', icon: renderMapInkIcon('shop') },
+  rest: { label: '修渠', icon: renderMapInkIcon('rest') },
+  boss: { label: '羅三刀', icon: renderMapInkIcon('boss') }
 };
 
 export function mountMapView(stageEl, runState, relicCatalog, onSelectNode, onEditDeck, onAbandon) {
@@ -163,12 +175,12 @@ export function mountMapView(stageEl, runState, relicCatalog, onSelectNode, onEd
       </div>
 
       <div class="map-legend-bar">
-        <span>⚔ 普通戰鬥</span>
-        <span>👹 菁英（掉遺物）</span>
-        <span>🏮 商店</span>
-        <span>📜 隨機事件</span>
-        <span>💧 修渠（回血／升級）</span>
-        <span>🐉 第10層 Boss・羅三刀</span>
+        <span>${NODE_META.battle.icon} 普通戰鬥</span>
+        <span>${NODE_META.elite.icon} 菁英（掉遺物）</span>
+        <span>${NODE_META.shop.icon} 商店</span>
+        <span>${NODE_META.event.icon} 隨機事件</span>
+        <span>${NODE_META.rest.icon} 修渠（回血／升級）</span>
+        <span>${NODE_META.boss.icon} 第10層 Boss・羅三刀</span>
       </div>
     </div>
   `;

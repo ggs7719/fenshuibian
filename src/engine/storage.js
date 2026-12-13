@@ -1,5 +1,5 @@
-import cardsData from '../data/cards.json';
-import relicsData from '../data/relics.json';
+import cardsData from '../data/cards.json' with { type: 'json' };
+import relicsData from '../data/relics.json' with { type: 'json' };
 
 export const RUN_STORAGE_KEY = 'fenshuibian_run_v1';
 export const SETTINGS_STORAGE_KEY = 'fenshuibian_settings_v1';

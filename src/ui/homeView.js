@@ -32,10 +32,13 @@ export function mountHomeView(
   const collectedRelics = unlockProgress?.collectedRelics || [];
   const collectedRelicSet = new Set(collectedRelics);
   const stats = unlockProgress?.stats || { runs: 0, wins: 0, bestLayer: 0, endlessBestLayer: 0 };
+  const hasClearedStandard =
+    (stats.wins || 0) > 0 || (unlockProgress?.batches || []).includes('U3');
 
-  let modalMode = null; // 'profiles' | 'backup' | 'share' | 'endless' | null
+  let modalMode = null; // 'settings' | 'profiles' | 'backup' | 'share' | 'endless' | null
   let backupMsg = '';
   let shareMsg = '';
+  let customSeed = '';
   let selectedEndlessRelics = new Set(collectedRelics);
 
   const SHARE_URL = 'https://ggs7719.github.io/fenshuibian/';
@@ -64,16 +67,12 @@ export function mountHomeView(
         ${getStageAmbientHtml()}
         <div class="home-top-utils">
           <div class="home-left-utils">
-            <span class="home-version">v${appVersion}｜流水號 ${buildSerial}</span>
-            <div class="profile-pill">
-              <span>旅人：<strong>${activeProfile.label}</strong>（最高第 ${stats.bestLayer} 層・無盡第 ${stats.endlessBestLayer || 0} 層・已收錄 ${collectedCount}/30 卡・${collectedRelics.length}/${relicCatalog.length || 12} 遺物）</span>
-              <button class="btn" id="btn-open-profiles">切換／新增旅人</button>
-              <button class="btn" id="btn-open-backup">進度碼備份</button>
-            </div>
+            <span class="home-version">v${appVersion}｜${buildSerial}</span>
+            <span class="profile-chip">旅人：<strong>${activeProfile.label}</strong>（最高第 ${stats.bestLayer} 層・已收錄 ${collectedCount}/30 卡・${collectedRelics.length}/${relicCatalog.length || 12} 遺物）</span>
           </div>
           <div class="home-right-utils">
-            <button class="btn" id="btn-home-fullscreen">${isFullscreen() ? '退出全螢幕' : '全螢幕'}</button>
-            <button class="btn" id="btn-home-mute">${muted ? '靜音中' : '音效：開'}</button>
+            <button class="btn" id="btn-open-settings">設定</button>
+            <button class="btn" id="btn-share-game">分享</button>
           </div>
         </div>
 
@@ -84,7 +83,7 @@ export function mountHomeView(
 
         <div class="faction-row">
           <div class="faction-card active">
-            <img class="faction-portrait" src="./assets/hero_shenqing.jpg" alt="淨水師・沈清" />
+            <img class="faction-portrait" src="./assets/hero_shenqing.webp" alt="淨水師・沈清" />
             <h3>淨水師・沈清</h3>
             <p>維持水位、淨化污染、中後期發力。起始生命 20。</p>
             ${
@@ -121,16 +120,10 @@ export function mountHomeView(
           `
               : ''
           }
-          <label class="seed-label">
-            種子碼（留空隨機）：
-            <input type="text" id="seed-input" placeholder="例如 20261217" />
-          </label>
           <div class="home-buttons">
             <button class="btn primary" id="btn-start-run">開始新局</button>
-            <button class="btn accent-endless" id="btn-start-endless">無盡模式</button>
-            <button class="btn btn-codex-cards" id="btn-open-codex">卡牌圖鑑</button>
-            <button class="btn btn-codex-relics" id="btn-open-relic-codex">遺物圖鑑</button>
-            <button class="btn" id="btn-test-unlock" title="測試解鎖翻卡特效">預覽解鎖特效</button>
+            ${hasClearedStandard ? '<button class="btn accent-endless" id="btn-start-endless">無盡模式</button>' : ''}
+            <button class="btn btn-codex-cards" id="btn-open-codex">圖鑑</button>
             <a
               class="btn feedback-link-btn"
               id="btn-feedback"
@@ -138,12 +131,31 @@ export function mountHomeView(
               target="_blank"
               rel="noopener noreferrer"
             >意見回饋</a>
-            <button class="btn" id="btn-share-game">分享遊戲</button>
           </div>
         </div>
 
         ${
-          modalMode === 'profiles'
+          modalMode === 'settings'
+            ? `
+          <div class="overlay">
+            <div class="modal modal-wide profile-modal">
+              <h3>遊戲設定與旅人管理</h3>
+              <div class="settings-grid">
+                <button class="btn" id="btn-home-mute">${muted ? '音效：關（點此開啟）' : '音效：開（點此靜音）'}</button>
+                <button class="btn" id="btn-home-fullscreen">${isFullscreen() ? '退出全螢幕' : '切換全螢幕'}</button>
+                <button class="btn" id="btn-open-profiles">切換／新增旅人（${activeProfile.label}）</button>
+                <button class="btn" id="btn-open-backup">匿名進度碼備份／還原</button>
+                <button class="btn" id="btn-test-unlock">預覽解鎖翻卡特效</button>
+              </div>
+              <label class="seed-label">
+                自訂種子碼（留空隨機）：
+                <input type="text" id="seed-input" value="${customSeed}" placeholder="例如 20261217" />
+              </label>
+              <button class="btn primary" id="btn-close-home-modal">完成設定</button>
+            </div>
+          </div>
+        `
+            : modalMode === 'profiles'
             ? `
           <div class="overlay">
             <div class="modal modal-wide profile-modal">
@@ -275,6 +287,13 @@ export function mountHomeView(
       </div>
     `;
 
+    stageEl.querySelector('#btn-open-settings')?.addEventListener('click', () => {
+      modalMode = 'settings';
+      render();
+    });
+    stageEl.querySelector('#seed-input')?.addEventListener('input', (e) => {
+      customSeed = e.target.value;
+    });
     stageEl.querySelector('#btn-home-mute')?.addEventListener('click', onToggleMute);
     stageEl.querySelector('#btn-home-fullscreen')?.addEventListener('click', async () => {
       await toggleFullscreen();
@@ -367,7 +386,7 @@ export function mountHomeView(
     stageEl.querySelector('#btn-abandon-saved')?.addEventListener('click', onAbandonSavedRun);
 
     function parseSeedInput() {
-      const raw = stageEl.querySelector('#seed-input').value.trim();
+      const raw = (stageEl.querySelector('#seed-input')?.value ?? customSeed).trim();
       let seed = Date.now() & 0x7fffffff;
       if (raw) {
         const num = Number(raw);
@@ -416,7 +435,7 @@ export function mountHomeView(
 
     stageEl.querySelector('#btn-open-codex').addEventListener('click', onOpenCodex);
     stageEl.querySelector('#btn-open-relic-codex')?.addEventListener('click', onOpenRelicCodex);
-    stageEl.querySelector('#btn-test-unlock').addEventListener('click', onTestUnlock);
+    stageEl.querySelector('#btn-test-unlock')?.addEventListener('click', onTestUnlock);
   }
 
   render();

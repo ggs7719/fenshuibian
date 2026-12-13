@@ -125,12 +125,15 @@
       "type": "unit",
       "atk": 1,
       "hp": 4,
-      "keywords": [],
-      "effects": [{ "trigger": "aura", "type": "prevent_decay", "target": "self_lane" }],
+      "keywords": ["戰吼"],
+      "effects": [
+        { "trigger": "battlecry", "type": "water_level", "target": "self_lane", "value": 1 },
+        { "trigger": "aura", "type": "prevent_decay", "target": "self_lane" }
+      ],
       "unlock_batch": null,
       "upgrade": { "atk": 2, "hp": 5 },
       "art": "assets/cards/levee_mason.webp",
-      "text": "所在水道水位不衰減"
+      "text": "戰吼：所在水道水位 +1；所在水道水位不衰減"
     },
     {
       "id": "reservoir_turtle",

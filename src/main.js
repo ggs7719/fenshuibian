@@ -52,7 +52,7 @@ initStageScaling(stageEl);
 mountAmbientLayer(stageEl);
 initCardInspector(stageEl, cardsData.cards, enemiesData.enemies);
 stageEl.style.backgroundImage =
-  "linear-gradient(rgba(246, 240, 228, 0.68), rgba(235, 226, 206, 0.78)), url('./assets/bg_linbian.jpg')";
+  "linear-gradient(rgba(246, 240, 228, 0.68), rgba(235, 226, 206, 0.78)), url('./assets/bg_linbian.webp')";
 stageEl.style.backgroundSize = 'cover';
 stageEl.style.backgroundPosition = 'center';
 

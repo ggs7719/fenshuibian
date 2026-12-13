@@ -82,8 +82,8 @@ export function renderCardArtHtml(card) {
     `;
   }
   const imgPath = id.startsWith('../')
-    ? `./assets/${id.slice(3)}.jpg`
-    : `./assets/cards/${id}.jpg`;
+    ? `./assets/${id.slice(3)}.webp`
+    : `./assets/cards/${id}.webp`;
   const focusPos = ART_FOCUS_POSITIONS[id] || '';
   const fallbackSvg = renderInkSvgArt(id, card.name).replace(/"/g, '&quot;');
   return `
