@@ -138,11 +138,11 @@ describe('分水汴 Engine - Milestone 2 Card Pool, Relics, Map & Unlocks', () =
     // Divert mid to 3 -> flood deals 2+1=3 to core (12 -> 9) and unspent water carries 1 over
     state = dispatch(state, { type: 'DIVERT_WATER', lane: 'mid' }).state;
     state = dispatch(state, { type: 'DIVERT_WATER', lane: 'mid' }).state;
-    // water is now 1; end turn triggers flood on empty lane (core 12 - (2+1) = 9), enemy attacks hero (north/south dry => 3 dmg each: max(0, 3-3)=0 + 3 = 3 dmg => 20 -> 17), and reservoir carries 1 water to turn 2 (3+1=4)
+    // water is now 1; end turn triggers flood on empty lane (core 12 - (2+1) = 9), enemy attacks hero (north/south dry => 3 dmg each: max(0, 3-3)=0 + 3 = 3 dmg => 20 -> 17), and reservoir carries 1 water to turn 2 (4+1=5)
     state = dispatch(state, { type: 'END_TURN' }).state;
     expect(state.enemyCore.hp).toBe(9);
     expect(state.hero.hp).toBe(17);
-    expect(state.water).toBe(4);
+    expect(state.water).toBe(5);
   });
 
   it('generates deterministic 10-layer connected maps with single Boss on L10, shops, and elites', () => {

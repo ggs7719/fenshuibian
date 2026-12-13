@@ -2074,6 +2074,23 @@ body.pseudo-fullscreen #stage {
   font-weight: 600;
   line-height: 1.45;
 }
+.inspect-lore-story {
+  padding: 10px 14px;
+  background: rgba(255, 251, 240, 0.85);
+  border: 1.5px solid #c9b99c;
+  border-radius: 8px;
+}
+.inspect-lore-story h4 {
+  margin: 0 0 4px;
+  font-size: 20px;
+  color: #2b6e7d;
+}
+.inspect-lore-story p {
+  margin: 0;
+  font-size: 22px;
+  line-height: 1.5;
+  color: #3a352f;
+}
 .inspect-skills {
   flex: 1;
   display: flex;

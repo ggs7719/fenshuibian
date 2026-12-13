@@ -1,5 +1,15 @@
 import { renderInkSvgArt } from './inkSvgArt.js';
 
+const ART_FOCUS_POSITIONS = {
+  canal_child: 'center 6%',
+  blacksmith_apprentice: 'center 6%',
+  escort_guard: 'center 5%',
+  counterflow_angler: 'center 6%',
+  canal_rusher: 'center 5%',
+  night_watchman: 'center 5%',
+  old_master_shen_yuan: 'center 5%'
+};
+
 const PAINTED_IDS = new Set([
   'canal_apprentice',
   'purifier_acolyte',
@@ -74,6 +84,7 @@ export function renderCardArtHtml(card) {
   const imgPath = id.startsWith('../')
     ? `./assets/${id.slice(3)}.jpg`
     : `./assets/cards/${id}.jpg`;
+  const focusPos = ART_FOCUS_POSITIONS[id] || '';
   const fallbackSvg = renderInkSvgArt(id, card.name).replace(/"/g, '&quot;');
   return `
     <div class="card-art-box faction-${card.faction || 'neutral'}">
@@ -81,6 +92,7 @@ export function renderCardArtHtml(card) {
         class="card-art-img"
         src="${imgPath}"
         alt="${card.name}"
+        ${focusPos ? `style="object-position:${focusPos};"` : ''}
         loading="lazy"
         data-fallback-svg="${fallbackSvg}"
         onerror="this.outerHTML=this.dataset.fallbackSvg;"

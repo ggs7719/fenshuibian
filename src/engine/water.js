@@ -18,10 +18,7 @@ export function getHeroSkillCost(state) {
 }
 
 export function getWaterIncome(turn) {
-  if (turn <= 2) return 3;
-  if (turn <= 4) return 4;
-  if (turn <= 6) return 5;
-  return 6;
+  return Math.min(6, 2 + Math.max(1, turn));
 }
 
 export function getWaterLevelName(level) {

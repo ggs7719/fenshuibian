@@ -21,8 +21,8 @@ function setupTutorialBattle(seed = 42) {
 }
 
 describe('分水汴 Engine - Milestone 1 Core Rules', () => {
-  it('follows the approved water income curve (3,3,4,4,5,5,6)', () => {
-    expect([1, 2, 3, 4, 5, 6, 7, 8].map(getWaterIncome)).toEqual([3, 3, 4, 4, 5, 5, 6, 6]);
+  it('follows the water income curve (3,4,5,6...)', () => {
+    expect([1, 2, 3, 4, 5, 6, 7, 8].map(getWaterIncome)).toEqual([3, 4, 5, 6, 6, 6, 6, 6]);
 
     let state = setupTutorialBattle();
     expect(state.water).toBe(3);

@@ -116,6 +116,10 @@ function showHome() {
       if (savedSnapshot) resumeFromSnapshot(savedSnapshot);
     },
     onAbandonSavedRun: () => {
+      if (savedSnapshot?.runState?.mode === 'endless') {
+        const layer = savedSnapshot.runState.totalLayer || savedSnapshot.runState.currentLayer || 0;
+        if (layer > 0) recordRunStats(layer, false, undefined, true);
+      }
       clearRunSnapshot();
       showHome();
     },
@@ -184,6 +188,13 @@ function showMap() {
       showDeckEditorModal(stageEl, currentRun, cardsData.cards, showMap);
     },
     () => {
+      if (currentRun?.mode === 'endless') {
+        const reachedLayer = currentRun.totalLayer || currentRun.currentLayer || 0;
+        if (reachedLayer > 0) {
+          recordRunStats(reachedLayer, false, undefined, true);
+        }
+        syncDeckToCollected(currentRun);
+      }
       clearRunSnapshot();
       showHome();
     }
