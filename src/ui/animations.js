@@ -146,3 +146,91 @@ function spawnDeathToast(stageEl, message, side) {
   host.appendChild(toast);
   setTimeout(() => toast.remove(), 1800);
 }
+
+function describeStep(stepEvents) {
+  const flood = stepEvents.find((e) => e.type === 'FLOOD_TRIGGERED');
+  if (flood) {
+    return `🌊 ${LANE_NAMES[flood.lane] || ''}洪流結算 → 對${flood.targetType === 'core' ? '敵方水閘' : '敵方前排'}造成 ${flood.amount} 傷`;
+  }
+  const tide = stepEvents.find((e) => e.type === 'HIGH_TIDE_TRIGGERED');
+  if (tide) {
+    return `🌊 漲潮結算：全水道 +1 水，敵方水閘 -${tide.coreDamage} 血`;
+  }
+  const enemyAct = stepEvents.find((e) => e.type === 'ENEMY_INTENT_EXECUTED');
+  if (enemyAct) {
+    const laneLabel = LANE_NAMES[enemyAct.intent?.targetLane || enemyAct.lane] || '';
+    const dmgEv = stepEvents.find((e) => e.type === 'UNIT_DAMAGED' || e.type === 'HERO_DAMAGED');
+    const dmgStr = dmgEv ? `（造成 ${dmgEv.amount} 傷）` : '';
+    return `⚔ ${laneLabel}敵方行動：${enemyAct.intent?.label || '行動'}${dmgStr}`;
+  }
+  const pollDmg = stepEvents.find((e) => e.type === 'UNIT_DAMAGED' && e.source === 'pollution');
+  if (pollDmg) {
+    return `☠️ ${LANE_NAMES[pollDmg.lane] || ''}污染結算：我方單位受 ${pollDmg.amount} 傷`;
+  }
+  const heroHeal = stepEvents.find((e) => e.type === 'HERO_HEALED');
+  if (heroHeal) {
+    return `💧 涓流滋養：沈清回復 +${heroHeal.amount} 血`;
+  }
+  return '';
+}
+
+function groupSequentialSteps(events) {
+  const steps = [];
+  let current = [];
+  const flush = () => {
+    if (current.length > 0) {
+      steps.push(current);
+      current = [];
+    }
+  };
+  for (const ev of events) {
+    if (
+      ev.type === 'ENEMY_INTENT_EXECUTED' ||
+      ev.type === 'FLOOD_TRIGGERED' ||
+      ev.type === 'HIGH_TIDE_TRIGGERED' ||
+      (ev.type === 'UNIT_DAMAGED' && ev.source === 'pollution') ||
+      ev.type === 'HERO_HEALED'
+    ) {
+      flush();
+      current.push(ev);
+    } else if (ev.type === 'TURN_STARTED' || ev.type === 'BATTLE_ENDED') {
+      flush();
+      steps.push([ev]);
+    } else {
+      current.push(ev);
+    }
+  }
+  flush();
+  return steps;
+}
+
+/**
+ * Plays end-of-turn effects and enemy unit attacks one by one so the player
+ * can clearly follow each step of the turn resolution.
+ */
+export function playBattleEventsSequentially(stageEl, events, fastMode = false, onStepLabel, onDone) {
+  const steps = groupSequentialSteps(events || []);
+  if (steps.length <= 1) {
+    playBattleEvents(stageEl, events, fastMode);
+    if (onDone) onDone();
+    return;
+  }
+
+  const stepMs = fastMode ? 220 : 520;
+  let idx = 0;
+
+  function runNext() {
+    if (idx >= steps.length) {
+      if (onDone) onDone();
+      return;
+    }
+    const step = steps[idx++];
+    const label = describeStep(step);
+    if (label && onStepLabel) onStepLabel(label);
+    playBattleEvents(stageEl, step, fastMode);
+    const delay = label ? stepMs : Math.round(stepMs * 0.45);
+    setTimeout(runNext, delay);
+  }
+
+  runNext();
+}

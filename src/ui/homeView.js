@@ -149,8 +149,11 @@ export function mountHomeView(
           <div class="overlay">
             <div class="modal modal-wide profile-modal">
               <h3>匿名進度碼備份／還原（跨裝置延續進度與圖鑑）</h3>
-              <p class="muted">複製下方進度碼即可備份目前旅人的遊戲進度與圖鑑（不含任何個人資料）：</p>
-              <textarea id="progress-code-box" rows="3" style="width:100%;font-size:12px;">${onExportCode()}</textarea>
+              <p class="muted">複製或記下下方精簡進度碼即可跨裝置還原旅人圖鑑與通關進度（不含任何個人資料）：</p>
+              <div class="profile-create-row">
+                <input type="text" id="progress-code-box" value="${onExportCode()}" readonly style="font-family:monospace;font-size:16px;font-weight:bold;letter-spacing:1px;text-align:center;" />
+                <button class="btn" id="btn-copy-progress-code">複製進度碼</button>
+              </div>
               <div class="profile-create-row">
                 <input type="text" id="import-code-input" placeholder="貼上其他裝置的進度碼匯入..." />
                 <button class="btn primary" id="btn-import-code">匯入進度</button>
@@ -266,6 +269,16 @@ export function mountHomeView(
       const label = stageEl.querySelector('#new-profile-name')?.value || '';
       modalMode = null;
       onCreateProfile(label);
+    });
+    stageEl.querySelector('#btn-copy-progress-code')?.addEventListener('click', async () => {
+      const code = stageEl.querySelector('#progress-code-box')?.value || '';
+      try {
+        if (navigator.clipboard?.writeText) await navigator.clipboard.writeText(code);
+        backupMsg = `已複製進度碼：${code}`;
+      } catch {
+        backupMsg = `請手動複製：${code}`;
+      }
+      render();
     });
     stageEl.querySelector('#btn-import-code')?.addEventListener('click', () => {
       const code = stageEl.querySelector('#import-code-input')?.value || '';

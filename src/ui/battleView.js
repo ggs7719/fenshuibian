@@ -13,7 +13,7 @@ import {
   loadSettings,
   saveSettings
 } from '../engine/index.js';
-import { playBattleEvents } from './animations.js';
+import { playBattleEvents, playBattleEventsSequentially } from './animations.js';
 import { getStageAmbientHtml } from './ambientLayer.js';
 import { soundManager } from './audio.js';
 import { renderCardArtHtml, renderRarityGemHtml } from './cardArt.js';
@@ -247,10 +247,12 @@ export function mountBattleView(stageEl, initialState, onBattleEnd, onStateChang
   let logExpanded = false;
   const battleLog = [`--- 第 ${state.turn} 回合開始（水量 ${state.water}） ---`];
   let statusMsg = '請出牌、分水或點擊已就緒的單位進行攻擊。';
+  let isAnimating = false;
 
   if (onStateChange) onStateChange(state);
 
   function handleAction(action) {
+    if (isAnimating) return;
     try {
       const turnBefore = state.turn;
       const res = dispatch(state, action);
@@ -267,7 +269,27 @@ export function mountBattleView(stageEl, initialState, onBattleEnd, onStateChang
       if (onStateChange) onStateChange(state);
       render();
       const settings = loadSettings();
-      playBattleEvents(stageEl, res.events, settings.fastEnemyTurn);
+      if (action.type === 'END_TURN') {
+        isAnimating = true;
+        playBattleEventsSequentially(
+          stageEl,
+          res.events,
+          settings.fastEnemyTurn,
+          (label) => {
+            statusMsg = label;
+            const statusEl = stageEl.querySelector('.status-msg');
+            if (statusEl) statusEl.textContent = label;
+          },
+          () => {
+            isAnimating = false;
+            statusMsg = formatEventsSummary(res.events) || statusMsg;
+            const statusEl = stageEl.querySelector('.status-msg');
+            if (statusEl) statusEl.textContent = statusMsg;
+          }
+        );
+      } else {
+        playBattleEvents(stageEl, res.events, settings.fastEnemyTurn);
+      }
     } catch (err) {
       statusMsg = `無法執行：${err.message}`;
       render();
@@ -397,9 +419,9 @@ export function mountBattleView(stageEl, initialState, onBattleEnd, onStateChang
             <div class="hint-small">淨化一條水道並回復該渠我方單位 1 血</div>
             <div class="water-legend-mini">
               <div><strong>0 乾涸</strong>：敵攻 +1</div>
-              <div><strong>1 涓流</strong>：敵攻後回 1</div>
-              <div><strong>2 暢流</strong>：攻+1・單位費-1</div>
-              <div><strong>3 洪流</strong>：打3(核2)降回1</div>
+              <div><strong>1 涓流</strong>：敵攻後回1</div>
+              <div><strong>2 暢流</strong>：攻+1 費-1</div>
+              <div><strong>3 洪流</strong>：打3(核2)→1</div>
             </div>
           </aside>
 

@@ -879,6 +879,7 @@ body.pseudo-fullscreen #stage {
   padding: 8px 12px;
   gap: 8px;
   position: relative;
+  overflow: hidden;
 }
 
 .top-bar {
@@ -917,31 +918,37 @@ body.pseudo-fullscreen #stage {
   background: rgba(235, 227, 213, 0.94);
   border: 2px solid #8c7b62;
   border-radius: 8px;
-  padding: 8px 10px;
+  padding: 6px 8px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: 6px;
+  gap: 4px;
+  overflow: hidden;
 }
 
 .water-legend-mini {
-  background: rgba(255, 253, 248, 0.72);
+  background: rgba(255, 253, 248, 0.82);
   border: 1px solid #bfb49f;
   border-radius: 5px;
-  padding: 5px 6px;
+  padding: 4px 6px;
   font-size: 11px;
-  line-height: 1.4;
+  line-height: 1.3;
   color: #3a352f;
+  flex-shrink: 0;
 }
 
 .boss-rage-hint {
-  padding: 5px 6px;
+  padding: 4px 6px;
   background: #f5d8d6;
   border: 1px solid #a8322d;
   border-radius: 4px;
   font-size: 11px;
+  line-height: 1.3;
   color: #801b17;
   font-weight: bold;
+  flex-shrink: 0;
+  position: relative;
+  z-index: 2;
 }
 
 .panel-label { font-size: 12px; color: #666; }
@@ -1063,6 +1070,7 @@ body.pseudo-fullscreen #stage {
   gap: 4px;
   background: rgba(255, 255, 255, 0.45);
   position: relative;
+  contain: layout style;
 }
 
 .slot-label { font-size: 11px; color: #777; }
@@ -1126,9 +1134,9 @@ body.pseudo-fullscreen #stage {
   justify-content: safe center;
   gap: 8px;
   overflow-x: auto;
-  overflow-y: hidden;
+  overflow-y: visible;
   align-items: center;
-  padding: 2px 4px;
+  padding: 10px 4px 2px;
 }
 
 .card {
@@ -1178,20 +1186,20 @@ body.pseudo-fullscreen #stage {
   min-width: 128px;
   max-width: 200px;
   width: auto;
-  height: 236px;
+  height: 232px;
   padding: 6px 7px;
   gap: 4px;
   transition: transform 0.15s ease, box-shadow 0.15s ease;
 }
 @media (hover: hover) {
   .hand-row .card:hover {
-    transform: translateY(-10px) scale(1.12);
+    transform: translateY(-8px);
     z-index: 8;
-    box-shadow: 0 10px 22px rgba(0, 0, 0, 0.4);
+    box-shadow: 0 8px 18px rgba(44, 39, 33, 0.35), 0 0 0 2px #c6922c;
   }
 }
 .hand-row .card .card-top { flex-shrink: 0; font-size: 13px; }
-.hand-row .card .card-art-box { height: 38px; border: 1.5px solid #8c7b62; flex-shrink: 0; }
+.hand-row .card .card-art-box { flex: 1 1 auto; min-height: 62px; height: auto; border: 1.5px solid #8c7b62; }
 .hand-row .card .card-name {
   flex-shrink: 0;
   font-size: 16px;
@@ -1206,20 +1214,16 @@ body.pseudo-fullscreen #stage {
   text-overflow: ellipsis;
 }
 .hand-row .card .card-text {
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 600;
-  line-height: 1.3;
-  flex: 1;
-  min-height: 0;
-  background: rgba(231, 223, 209, 0.52);
+  line-height: 1.28;
+  flex: 0 0 auto;
+  background: rgba(231, 223, 209, 0.55);
   border: 1px solid rgba(156, 143, 122, 0.55);
   border-radius: 4px;
   padding: 4px 6px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  display: block;
   text-align: center;
-  overflow: hidden;
 }
 .hand-row .card .card-stats { font-size: 14px; font-weight: bold; text-align: center; flex-shrink: 0; }
 
@@ -1420,11 +1424,12 @@ body.pseudo-fullscreen #stage {
 
 .hero-portrait {
   width: 100%;
-  height: 112px;
+  height: 70px;
   object-fit: cover;
   object-position: center 12%;
   border-radius: 6px;
   border: 2px solid #2b6e7d;
+  flex-shrink: 0;
 }
 
 .boss-portrait {
@@ -1530,9 +1535,8 @@ body.pseudo-fullscreen #stage {
   animation: hitShake 0.35s ease-in-out;
 }
 @keyframes hitShake {
-  0%, 100% { transform: translateX(0); }
-  25% { transform: translateX(-6px); background-color: #f7c7c5; }
-  75% { transform: translateX(6px); background-color: #f7c7c5; }
+  0%, 100% { box-shadow: inset 0 0 0 rgba(168, 50, 45, 0); }
+  35% { background-color: #f7c7c5; box-shadow: inset 0 0 18px rgba(168, 50, 45, 0.65); }
 }
 
 .float-num {
@@ -1736,7 +1740,8 @@ body.pseudo-fullscreen #stage {
   border-top: 1px dashed #bfb49f;
 }
 .inspect-wave-ornament {
-  font-family: "Ma Shan Zheng", "Noto Serif TC", serif;
+  font-family: "Noto Serif TC", "Microsoft JhengHei", serif;
+  font-weight: 700;
   font-size: 24px;
   color: #7c6b53;
   letter-spacing: 3px;
@@ -1876,9 +1881,9 @@ body.pseudo-fullscreen #stage {
 #stage.stage-mobile-landscape .pile-box { height: 246px; width: 44px; }
 #stage.stage-mobile-landscape .end-turn-btn { height: 246px; width: 84px; }
 #stage.stage-mobile-landscape .hand-row .card { height: 240px; min-width: 134px; max-width: 214px; padding: 6px 8px; }
-#stage.stage-mobile-landscape .hand-row .card .card-art-box { height: 36px; }
+#stage.stage-mobile-landscape .hand-row .card .card-art-box { flex: 1 1 auto; min-height: 60px; height: auto; }
 #stage.stage-mobile-landscape .hand-row .card .card-name { font-size: 17px; }
-#stage.stage-mobile-landscape .hand-row .card .card-text { font-size: 16.5px; line-height: 1.3; padding: 4px 6px; }
+#stage.stage-mobile-landscape .hand-row .card .card-text { flex: 0 0 auto; font-size: 15.5px; line-height: 1.28; padding: 4px 6px; }
 #stage.stage-mobile-landscape .hand-row .card .card-stats { font-size: 14px; }
 
 /* Home Share Modal */
@@ -2224,10 +2229,10 @@ html:-webkit-full-screen #stage,
 }
 
 @keyframes toastFade {
-  0% { opacity: 0; transform: translate(-50%, -6px); }
-  12% { opacity: 1; transform: translate(-50%, 0); }
-  78% { opacity: 1; transform: translate(-50%, 0); }
-  100% { opacity: 0; transform: translate(-50%, -10px); }
+  0% { opacity: 0; }
+  12% { opacity: 1; }
+  78% { opacity: 1; }
+  100% { opacity: 0; }
 }
 
 
