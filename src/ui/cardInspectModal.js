@@ -31,6 +31,21 @@ const RARITY_NAMES = {
   epic: '史詩'
 };
 
+const TYPE_TACTICAL_TIPS = {
+  unit: '調度兵法：單位進場當回合處於整備（速攻除外），若所在水道達「暢流（水位 ≥ 2）」可減 1 費並獲得攻擊 +1！',
+  building: '築堤兵法：建築進駐站位後可替我方承傷並維持水道增益，適合置於前排保護後排主力或防止水位衰減。',
+  spell: '行水兵法：法術可即時改變水位、治療或打擊敵陣；善用「免費分水」配合法術，能在一回合內打出洪流爆發！'
+};
+
+const INSPECT_DECOR_HTML = `
+  <div class="inspect-bg-decor" aria-hidden="true">
+    <svg viewBox="0 0 800 220" preserveAspectRatio="none">
+      <path d="M0,190 Q120,120 260,165 T540,145 T800,175 L800,220 L0,220 Z" fill="rgba(44,39,33,0.06)"/>
+      <path d="M0,205 Q180,150 360,188 T700,165 L800,195 L800,220 L0,220 Z" fill="rgba(43,110,125,0.08)"/>
+    </svg>
+  </div>
+`;
+
 export function showCardInspectModal(parentEl, cardDef, upgraded = false) {
   if (!cardDef) return;
   const existing = parentEl.querySelector('.inspect-overlay');
@@ -51,13 +66,19 @@ export function showCardInspectModal(parentEl, cardDef, upgraded = false) {
   overlay.className = 'overlay inspect-overlay';
   overlay.innerHTML = `
     <div class="modal inspect-modal">
+      ${INSPECT_DECOR_HTML}
       <div class="inspect-left">
         <div class="inspect-art-wrap rarity-${cardDef.rarity}">
           ${renderCardArtHtml(cardDef)}
+          <span class="inspect-seal-stamp">典藏</span>
         </div>
         <div class="inspect-meta">
           <span>勢力：${FACTION_NAMES[cardDef.faction] || cardDef.faction}</span>
           <span>稀有度：${RARITY_NAMES[cardDef.rarity] || cardDef.rarity}</span>
+        </div>
+        <div class="inspect-lore-note">
+          <strong>水利小箋</strong>
+          <p>${TYPE_TACTICAL_TIPS[cardDef.type] || TYPE_TACTICAL_TIPS.spell}</p>
         </div>
       </div>
 
@@ -81,7 +102,7 @@ export function showCardInspectModal(parentEl, cardDef, upgraded = false) {
           <h4>技能與關鍵字詳解</h4>
           ${
             matchedSkills.length === 0
-              ? '<p class="muted">此卡牌無特殊關鍵字效果。</p>'
+              ? `<div class="inspect-skill-item"><strong>【基礎調度】</strong>此卡牌無複雜關鍵字，出牌即可直接生效；搭配水道「暢流／洪流」能發揮更高價值。</div>`
               : matchedSkills
                   .map(
                     (s) => `
@@ -94,7 +115,10 @@ export function showCardInspectModal(parentEl, cardDef, upgraded = false) {
           }
         </div>
 
-        <button class="btn primary" id="btn-close-inspect">關閉（或點擊空白處）</button>
+        <div class="inspect-footer-row">
+          <span class="inspect-wave-ornament">〰 臨汴水經 〰</span>
+          <button class="btn primary" id="btn-close-inspect">關閉（或點擊空白處）</button>
+        </div>
       </div>
     </div>
   `;
@@ -134,13 +158,19 @@ export function showEnemyInspectModal(parentEl, enemyDef) {
   overlay.className = 'overlay inspect-overlay';
   overlay.innerHTML = `
     <div class="modal inspect-modal">
+      ${INSPECT_DECOR_HTML}
       <div class="inspect-left">
         <div class="inspect-art-wrap rarity-rare" style="border-color:#a8322d;">
           ${renderCardArtHtml({ id: artId, name: enemyDef.name, faction: enemyDef.faction })}
+          <span class="inspect-seal-stamp enemy-seal">敵情</span>
         </div>
         <div class="inspect-meta">
           <span>勢力：${FACTION_NAMES[enemyDef.faction] || enemyDef.faction}</span>
           <span>類型：敵方單位</span>
+        </div>
+        <div class="inspect-lore-note enemy-lore">
+          <strong>應對要訣</strong>
+          <p>留意敵人頭上的紅色意圖標籤！若敵人所在水道乾涸（水位 0），其攻擊力會額外 +1。</p>
         </div>
       </div>
 
@@ -165,7 +195,10 @@ export function showEnemyInspectModal(parentEl, enemyDef) {
             .join('')}
         </div>
 
-        <button class="btn primary" id="btn-close-inspect">關閉（或點擊空白處）</button>
+        <div class="inspect-footer-row">
+          <span class="inspect-wave-ornament">〰 敵陣軍報 〰</span>
+          <button class="btn primary" id="btn-close-inspect">關閉（或點擊空白處）</button>
+        </div>
       </div>
     </div>
   `;
