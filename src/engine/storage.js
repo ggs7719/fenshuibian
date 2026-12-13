@@ -5,7 +5,11 @@ export const STORAGE_VERSION = 1;
 
 function getStorage(storage) {
   if (storage) return storage;
-  return typeof localStorage !== 'undefined' ? localStorage : null;
+  try {
+    return typeof localStorage !== 'undefined' ? localStorage : null;
+  } catch {
+    return null;
+  }
 }
 
 export function loadProfiles(storage) {
@@ -35,7 +39,11 @@ export function loadProfiles(storage) {
 export function saveProfiles(data, storage) {
   const s = getStorage(storage);
   if (!s) return;
-  s.setItem(PROFILES_STORAGE_KEY, JSON.stringify({ version: STORAGE_VERSION, ...data }));
+  try {
+    s.setItem(PROFILES_STORAGE_KEY, JSON.stringify({ version: STORAGE_VERSION, ...data }));
+  } catch {
+    // Ignore storage quota / private mode errors
+  }
 }
 
 export function getActiveProfileId(storage) {

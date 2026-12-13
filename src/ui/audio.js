@@ -40,6 +40,9 @@ class SoundManager {
       }
     };
     window.addEventListener('pointerdown', unlock, { once: true });
+    window.addEventListener('touchstart', unlock, { once: true, passive: true });
+    window.addEventListener('touchend', unlock, { once: true, passive: true });
+    window.addEventListener('click', unlock, { once: true });
     window.addEventListener('keydown', unlock, { once: true });
   }
 
@@ -83,13 +86,27 @@ class SoundManager {
           osc.type = 'triangle';
           osc.frequency.setValueAtTime(freq, now);
           filter.type = 'lowpass';
-          filter.frequency.setValueAtTime(950, now);
+          filter.frequency.setValueAtTime(1800, now);
           gain.gain.setValueAtTime(0.001, now);
-          gain.gain.linearRampToValueAtTime(0.055, now + 0.08);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + 1.25);
+          gain.gain.linearRampToValueAtTime(0.22, now + 0.06);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 1.3);
           osc.connect(filter).connect(gain).connect(ctx.destination);
           osc.start(now);
-          osc.stop(now + 1.3);
+          osc.stop(now + 1.35);
+
+          // Warm lower-octave accompaniment on downbeats
+          if (this.bgmStep % 2 === 1) {
+            const bass = ctx.createOscillator();
+            const bassGain = ctx.createGain();
+            bass.type = 'sine';
+            bass.frequency.setValueAtTime(freq * 0.5, now);
+            bassGain.gain.setValueAtTime(0.001, now);
+            bassGain.gain.linearRampToValueAtTime(0.09, now + 0.08);
+            bassGain.gain.exponentialRampToValueAtTime(0.001, now + 1.45);
+            bass.connect(bassGain).connect(ctx.destination);
+            bass.start(now);
+            bass.stop(now + 1.5);
+          }
         });
       }
     };

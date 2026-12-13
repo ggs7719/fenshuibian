@@ -1,0 +1,9 @@
+{
+  "name": "分水汴",
+  "short_name": "分水汴",
+  "start_url": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#141210",
+  "theme_color": "#141210"
+}

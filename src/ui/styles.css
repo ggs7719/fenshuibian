@@ -4,22 +4,28 @@
   user-select: none;
 }
 
-body {
+html, body {
+  width: 100%;
+  height: 100%;
   margin: 0;
+  padding: 0;
   background: radial-gradient(circle at center, #26231e 0%, #141210 100%);
   color: #1e1b18;
   font-family: "Noto Serif TC", "Microsoft JhengHei", serif;
   overflow: hidden;
+  -webkit-text-size-adjust: 100%;
+  touch-action: manipulation;
 }
 
 #viewport {
-  width: 100vw;
-  height: 100vh;
-  height: 100dvh;
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
   display: flex;
   align-items: center;
   justify-content: center;
-  position: relative;
   overflow: hidden;
 }
 
@@ -164,8 +170,33 @@ body {
     display: flex;
   }
   #viewport {
-    display: none;
+    visibility: hidden;
+    pointer-events: none;
   }
+}
+
+body.pseudo-fullscreen #stage {
+  border: none;
+  box-shadow: none;
+}
+
+.fs-toast {
+  position: fixed;
+  bottom: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 10px 18px;
+  background: rgba(24, 21, 18, 0.94);
+  color: #f8f3e8;
+  border: 1.5px solid #c6922c;
+  border-radius: 10px;
+  font-size: 14px;
+  line-height: 1.45;
+  text-align: center;
+  max-width: min(90vw, 480px);
+  z-index: 10000;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+  pointer-events: none;
 }
 
 .screen-root {
