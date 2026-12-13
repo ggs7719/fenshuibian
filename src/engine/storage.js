@@ -82,13 +82,17 @@ export function scopedKey(baseKey, profileId) {
 export function saveRunSnapshot(snapshot, storage) {
   const s = getStorage(storage);
   if (!s) return;
-  const key = scopedKey(RUN_STORAGE_KEY, getActiveProfileId(s));
-  const payload = {
-    version: STORAGE_VERSION,
-    savedAt: Date.now(),
-    ...snapshot
-  };
-  s.setItem(key, JSON.stringify(payload));
+  try {
+    const key = scopedKey(RUN_STORAGE_KEY, getActiveProfileId(s));
+    const payload = {
+      version: STORAGE_VERSION,
+      savedAt: Date.now(),
+      ...snapshot
+    };
+    s.setItem(key, JSON.stringify(payload));
+  } catch {
+    // Ignore storage quota errors
+  }
 }
 
 export function loadRunSnapshot(storage) {
@@ -116,8 +120,12 @@ export function clearRunSnapshot(storage) {
 export function saveEndlessState(runState, storage) {
   const s = getStorage(storage);
   if (!s || !runState) return;
-  const key = scopedKey(ENDLESS_STORAGE_KEY, getActiveProfileId(s));
-  s.setItem(key, JSON.stringify({ version: STORAGE_VERSION, savedAt: Date.now(), runState }));
+  try {
+    const key = scopedKey(ENDLESS_STORAGE_KEY, getActiveProfileId(s));
+    s.setItem(key, JSON.stringify({ version: STORAGE_VERSION, savedAt: Date.now(), runState }));
+  } catch {
+    // Ignore storage quota errors
+  }
 }
 
 export function loadEndlessState(storage) {

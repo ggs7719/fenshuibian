@@ -10,6 +10,7 @@ import {
   getWaterIncome,
   hasRelic,
   resolveEndOfTurnWater,
+  resolvePollutionDamage,
   resolveTrickleHealing
 } from './water.js';
 
@@ -43,10 +44,12 @@ function endPlayerTurn(state, events) {
   executeEnemyTurn(state, events, state.enemyCatalog || []);
   if (state.result) return;
 
-  // Trickle (涓流) healing resolves after enemy attacks
+  // Trickle (涓流) healing & pollution damage resolve after enemy attacks
   if (trickleLanes.length > 0) {
     resolveTrickleHealing(state, trickleLanes, events);
   }
+  resolvePollutionDamage(state, events);
+  if (state.result) return;
 
   state.turn += 1;
   state.phase = 'player';

@@ -2,7 +2,7 @@ import { renderInkSvgArt } from './inkSvgArt.js';
 
 const ART_FOCUS_POSITIONS = {
   canal_child: 'center 6%',
-  blacksmith_apprentice: 'center 6%',
+  blacksmith_apprentice: 'center 38%',
   escort_guard: 'center 36%',
   counterflow_angler: 'center 36%',
   canal_rusher: 'center 5%',

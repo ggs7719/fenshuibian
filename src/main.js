@@ -143,16 +143,30 @@ function showHome() {
     onStartEndless: (seed, startingRelicIds, options = {}) => {
       soundManager.playPaper();
       if (!options.reset) {
-        const savedEndless = loadEndlessState();
-        if (savedEndless) {
-          currentRun = {
-            ...savedEndless,
-            heroHp: Math.max(1, savedEndless.heroHp || savedEndless.heroMaxHp || 20),
-            relics: [...new Set(startingRelicIds || savedEndless.relics || [])]
-          };
-          saveEndlessState(currentRun);
-          showMap();
-          return;
+        try {
+          const savedEndless = loadEndlessState();
+          if (savedEndless && Array.isArray(savedEndless.map) && savedEndless.map.length > 0) {
+            currentRun = {
+              ...savedEndless,
+              mode: 'endless',
+              heroHp: Math.max(1, savedEndless.heroHp || savedEndless.heroMaxHp || 20),
+              relics: [...new Set(startingRelicIds || savedEndless.relics || [])]
+            };
+            const curNode =
+              currentRun.currentNodeId &&
+              currentRun.map.flat().find((n) => n.id === currentRun.currentNodeId);
+            const hasNext =
+              currentRun.currentLayer === 0 ||
+              (curNode && Array.isArray(curNode.next) && curNode.next.length > 0);
+            if (!hasNext) {
+              advanceEndlessCycle(currentRun);
+            }
+            saveEndlessState(currentRun);
+            showMap();
+            return;
+          }
+        } catch {
+          // Fallback to creating a fresh endless run if saved state was malformed
         }
       } else {
         clearEndlessState();

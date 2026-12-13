@@ -139,14 +139,17 @@ export function playBattleEvents(stageEl, events, fastMode = false) {
           : `[data-enemy-unit="${ev.lane}:${ev.slot}"]`;
       const targetEl = stageEl.querySelector(sel);
       if (targetEl) {
-        targetEl.classList.add('anim-hit-shake');
         if (ev.source === 'pollution') {
           targetEl.classList.add('anim-pollution-tick');
-          setTimeout(() => targetEl.classList.remove('anim-pollution-tick'), fastMode ? 260 : 480);
+          spawnPollutionBurst(targetEl);
+          spawnFloatingNumber(targetEl, `☠️ -${ev.amount}`, 'pollute-dmg');
+          setTimeout(() => targetEl.classList.remove('anim-pollution-tick'), fastMode ? 300 : 540);
+        } else {
+          targetEl.classList.add('anim-hit-shake');
+          spawnImpactSlash(targetEl);
+          spawnFloatingNumber(targetEl, `-${ev.amount}`, 'dmg');
+          setTimeout(() => targetEl.classList.remove('anim-hit-shake'), fastMode ? 240 : 420);
         }
-        spawnImpactSlash(targetEl);
-        spawnFloatingNumber(targetEl, `-${ev.amount}`, 'dmg');
-        setTimeout(() => targetEl.classList.remove('anim-hit-shake'), fastMode ? 240 : 420);
       }
     } else if (ev.type === 'UNIT_HEALED') {
       const targetEl = stageEl.querySelector(
@@ -196,6 +199,13 @@ function spawnImpactSlash(anchorEl) {
   slash.className = 'impact-slash';
   anchorEl.appendChild(slash);
   setTimeout(() => slash.remove(), 420);
+}
+
+function spawnPollutionBurst(anchorEl) {
+  const burst = document.createElement('div');
+  burst.className = 'pollution-burst';
+  anchorEl.appendChild(burst);
+  setTimeout(() => burst.remove(), 540);
 }
 
 function spawnFloatingNumber(anchorEl, text, kind) {

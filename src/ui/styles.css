@@ -2694,8 +2694,9 @@ html:-webkit-full-screen #stage,
 }
 
 .endless-prep-modal {
-  width: 820px;
-  max-height: 620px;
+  width: min(820px, 94vw);
+  max-height: 86vh;
+  overflow-y: auto;
 }
 
 .endless-relic-section {
@@ -2751,6 +2752,10 @@ html:-webkit-full-screen #stage,
   gap: 12px;
   justify-content: flex-end;
   width: 100%;
+  position: sticky;
+  bottom: 0;
+  background: #f4efe6;
+  padding-top: 8px;
 }
 
 /* Hero Skill "淨渠" Ready Highlight */
@@ -2881,8 +2886,37 @@ html:-webkit-full-screen #stage,
 }
 
 @keyframes pollutionTickPulse {
-  0%, 100% { filter: none; }
-  45% { filter: drop-shadow(0 0 10px rgba(114, 62, 158, 0.9)) sepia(0.35); }
+  0% { transform: scale(1); filter: none; }
+  30% { transform: translateY(2px) scale(0.96); filter: drop-shadow(0 0 12px rgba(126, 34, 206, 0.95)) hue-rotate(-25deg); }
+  65% { transform: translateY(-2px) scale(1.02); filter: drop-shadow(0 0 8px rgba(77, 124, 15, 0.9)); }
+  100% { transform: scale(1); filter: none; }
+}
+
+.pollution-burst {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: 8px;
+  background: radial-gradient(circle at 50% 60%, rgba(126, 34, 206, 0.55) 0%, rgba(77, 124, 15, 0.45) 45%, transparent 78%);
+  animation: pollutionBurstFade 0.52s ease-out forwards;
+  z-index: 15;
+}
+
+@keyframes pollutionBurstFade {
+  0% { opacity: 0.95; transform: scale(0.75); }
+  55% { opacity: 0.85; transform: scale(1.08); }
+  100% { opacity: 0; transform: scale(1.25) translateY(-10px); }
+}
+
+.float-num.pollute-dmg {
+  color: #f5d0fe;
+  background: rgba(88, 28, 135, 0.94);
+  border: 1.5px solid #a3e635;
+  padding: 2px 7px;
+  border-radius: 6px;
+  font-size: 14px;
+  white-space: nowrap;
+  z-index: 22;
 }
 
 .float-num.pollute {

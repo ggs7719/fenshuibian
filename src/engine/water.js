@@ -255,6 +255,20 @@ export function resolveTrickleHealing(state, trickleLanes, events) {
   }
 }
 
+export function resolvePollutionDamage(state, events) {
+  for (const lane of LANES) {
+    if (state.result) return;
+    const laneObj = state.lanes[lane];
+    if (laneObj.polluted && !laneHasPollutionImmunity(laneObj)) {
+      for (const slot of ['downstream', 'upstream']) {
+        if (laneObj.playerSlots[slot]) {
+          damageUnit(state, 'player', lane, slot, 1, events, 'pollution');
+        }
+      }
+    }
+  }
+}
+
 export function resolveEndOfTurnWater(state, events) {
   const floodBonus = hasRelic(state, 'water_gauge') ? 1 : 0;
   const trickleLanes = [];
@@ -264,11 +278,6 @@ export function resolveEndOfTurnWater(state, events) {
     const laneObj = state.lanes[lane];
 
     if (laneObj.polluted && !laneHasPollutionImmunity(laneObj)) {
-      for (const slot of ['downstream', 'upstream']) {
-        if (laneObj.playerSlots[slot]) {
-          damageUnit(state, 'player', lane, slot, 1, events, 'pollution');
-        }
-      }
       continue;
     }
 
