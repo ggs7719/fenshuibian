@@ -2235,6 +2235,149 @@ html:-webkit-full-screen #stage,
   100% { opacity: 0; }
 }
 
+/* Endless Mode & Relic Codex */
+.btn.accent-endless {
+  background: linear-gradient(135deg, #1b4d58 0%, #2f6f7e 100%);
+  color: #fffdf8;
+  border: 2px solid #c6922c;
+  box-shadow: 0 2px 0 #143942;
+}
+
+.codex-header-left {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.codex-tabs {
+  display: flex;
+  gap: 8px;
+}
+
+.relic-codex-grid {
+  flex: 1;
+  overflow-y: auto;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 14px;
+  padding: 6px 4px;
+}
+
+.relic-codex-card {
+  position: relative;
+  background: #fffdf8;
+  border: 2px solid #8c7b62;
+  border-radius: 10px;
+  padding: 16px 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 8px;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.08);
+}
+
+.relic-codex-card.collected {
+  border-color: #c6922c;
+  background: linear-gradient(180deg, #fffdf8 0%, #f7eedc 100%);
+}
+
+.relic-codex-card.locked-card {
+  background: #ebe4d6;
+  border-style: dashed;
+  opacity: 0.78;
+}
+
+.relic-codex-badge {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #2f6f7e;
+  color: #fff;
+  font-size: 11px;
+  font-weight: bold;
+  text-shadow: none;
+}
+
+.relic-codex-icon {
+  font-size: 38px;
+  line-height: 1.1;
+}
+
+.relic-codex-name {
+  font-size: 18px;
+  font-weight: bold;
+  color: #2c2721;
+}
+
+.relic-codex-text {
+  font-size: 14px;
+  line-height: 1.45;
+  color: #4a453d;
+}
+
+.endless-prep-modal {
+  width: 820px;
+  max-height: 620px;
+}
+
+.endless-relic-section {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.endless-relic-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.endless-relic-quick {
+  display: flex;
+  gap: 6px;
+}
+
+.endless-relic-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  max-height: 260px;
+  overflow-y: auto;
+  padding: 4px;
+}
+
+.endless-relic-chip {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 2px solid #b5aa95;
+  background: #faf6ed;
+  text-align: left;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 13px;
+}
+
+.endless-relic-chip.selected {
+  border-color: #2f6f7e;
+  background: #dff0f4;
+  box-shadow: 0 0 0 1px #2f6f7e;
+}
+
+.endless-prep-actions {
+  display: flex;
+  gap: 12px;
+  justify-content: flex-end;
+  width: 100%;
+}
+
 
 
 

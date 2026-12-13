@@ -7,6 +7,7 @@ export function mountHomeView(
     savedSnapshot,
     profilesData,
     unlockProgress,
+    relicCatalog = [],
     muted,
     onToggleMute,
     onSwitchProfile,
@@ -16,7 +17,9 @@ export function mountHomeView(
     onResumeRun,
     onAbandonSavedRun,
     onStartRun,
+    onStartEndless,
     onOpenCodex,
+    onOpenRelicCodex,
     onTestUnlock
   }
 ) {
@@ -25,11 +28,14 @@ export function mountHomeView(
   const activeProfile =
     profilesData?.profiles?.find((p) => p.id === profilesData.activeId) || { label: '旅人一號' };
   const collectedCount = (unlockProgress?.collectedCards || []).length;
-  const stats = unlockProgress?.stats || { runs: 0, wins: 0, bestLayer: 0 };
+  const collectedRelics = unlockProgress?.collectedRelics || [];
+  const collectedRelicSet = new Set(collectedRelics);
+  const stats = unlockProgress?.stats || { runs: 0, wins: 0, bestLayer: 0, endlessBestLayer: 0 };
 
-  let modalMode = null; // 'profiles' | 'backup' | 'share' | null
+  let modalMode = null; // 'profiles' | 'backup' | 'share' | 'endless' | null
   let backupMsg = '';
   let shareMsg = '';
+  let selectedEndlessRelics = new Set(collectedRelics);
 
   const SHARE_URL = 'https://ggs7719.github.io/fenshuibian/';
   const SHARE_TEXT = '我正在玩水墨水利策略卡牌遊戲《分水汴》！快來一起引水抗旱、調度三渠！';
@@ -45,7 +51,7 @@ export function mountHomeView(
           <div class="home-left-utils">
             <span class="home-version">v${appVersion}｜流水號 ${buildSerial}</span>
             <div class="profile-pill">
-              <span>旅人：<strong>${activeProfile.label}</strong>（最高第 ${stats.bestLayer} 層・通關 ${stats.wins} 次・已收錄 ${collectedCount}/30 卡）</span>
+              <span>旅人：<strong>${activeProfile.label}</strong>（最高第 ${stats.bestLayer} 層・無盡第 ${stats.endlessBestLayer || 0} 層・已收錄 ${collectedCount}/30 卡・${collectedRelics.length}/${relicCatalog.length || 12} 遺物）</span>
               <button class="btn" id="btn-open-profiles">切換／新增旅人</button>
               <button class="btn" id="btn-open-backup">進度碼備份</button>
             </div>
@@ -93,7 +99,7 @@ export function mountHomeView(
             savedSnapshot
               ? `
             <div class="resume-bar">
-              <span>偵測到進行中的一輪（第 ${savedSnapshot.runState.currentLayer} 層・生命 ${savedSnapshot.runState.heroHp}/${savedSnapshot.runState.heroMaxHp}）</span>
+              <span>偵測到進行中的一輪（${savedSnapshot.runState.mode === 'endless' ? `無盡第 ${savedSnapshot.runState.totalLayer || 0} 層` : `第 ${savedSnapshot.runState.currentLayer} 層`}・生命 ${savedSnapshot.runState.heroHp}/${savedSnapshot.runState.heroMaxHp}）</span>
               <button class="btn primary" id="btn-resume-run">續玩</button>
               <button class="btn danger" id="btn-abandon-saved">放棄本輪</button>
             </div>
@@ -106,7 +112,9 @@ export function mountHomeView(
           </label>
           <div class="home-buttons">
             <button class="btn primary" id="btn-start-run">開始新局</button>
+            <button class="btn accent-endless" id="btn-start-endless">無盡模式</button>
             <button class="btn" id="btn-open-codex">卡牌圖鑑</button>
+            <button class="btn" id="btn-open-relic-codex">遺物圖鑑</button>
             <button class="btn" id="btn-test-unlock" title="測試解鎖翻卡特效">預覽解鎖特效</button>
             <a
               class="btn feedback-link-btn"
@@ -203,7 +211,51 @@ export function mountHomeView(
             </div>
           </div>
         `
-                : ''
+                : modalMode === 'endless'
+                  ? `
+          <div class="overlay">
+            <div class="modal modal-wide endless-prep-modal">
+              <h3>🌊 無盡模式出征整備</h3>
+              <p class="muted">
+                無盡模式每 10 層擊敗羅三刀後將進入下一輪且敵人逐步增強，並記錄您走到的最高層數（目前紀錄：<strong>第 ${stats.endlessBestLayer || 0} 層</strong>）。<br/>
+                已收錄卡牌（<strong>${collectedCount} 張</strong>）可於開局抽入及戰鬥／商店取得！
+              </p>
+              <div class="endless-relic-section">
+                <div class="endless-relic-header">
+                  <strong>選擇攜帶的已收集遺物（已選 ${selectedEndlessRelics.size} / ${collectedRelics.length} 件）：</strong>
+                  <div class="endless-relic-quick">
+                    <button class="btn btn-sm" id="btn-endless-all-relics" ${collectedRelics.length === 0 ? 'disabled' : ''}>全選</button>
+                    <button class="btn btn-sm" id="btn-endless-clear-relics" ${collectedRelics.length === 0 ? 'disabled' : ''}>全不選</button>
+                  </div>
+                </div>
+                ${
+                  collectedRelics.length === 0
+                    ? '<div class="muted" style="padding:12px;">尚未收集任何遺物（可先在標準模式擊敗菁英、商店或「乾井」事件取得遺物），仍可直接挑戰無盡模式！</div>'
+                    : `
+                  <div class="endless-relic-grid">
+                    ${relicCatalog
+                      .filter((r) => collectedRelicSet.has(r.id))
+                      .map(
+                        (r) => `
+                      <button type="button" class="endless-relic-chip ${selectedEndlessRelics.has(r.id) ? 'selected' : ''}" data-endless-relic="${r.id}">
+                        <strong>${r.name}</strong>
+                        <span>${r.text}</span>
+                      </button>
+                    `
+                      )
+                      .join('')}
+                  </div>
+                `
+                }
+              </div>
+              <div class="endless-prep-actions">
+                <button class="btn" id="btn-close-home-modal">取消</button>
+                <button class="btn primary" id="btn-confirm-endless">啟程無盡水都</button>
+              </div>
+            </div>
+          </div>
+        `
+                  : ''
         }
       </div>
     `;
@@ -299,10 +351,7 @@ export function mountHomeView(
     });
     stageEl.querySelector('#btn-abandon-saved')?.addEventListener('click', onAbandonSavedRun);
 
-    stageEl.querySelector('#btn-start-run').addEventListener('click', () => {
-      if (window.matchMedia('(pointer: coarse)').matches) {
-        tryEnterFullscreen();
-      }
+    function parseSeedInput() {
       const raw = stageEl.querySelector('#seed-input').value.trim();
       let seed = Date.now() & 0x7fffffff;
       if (raw) {
@@ -311,10 +360,47 @@ export function mountHomeView(
           ? num | 0
           : [...raw].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) | 0, 0);
       }
-      onStartRun(seed);
+      return seed;
+    }
+
+    stageEl.querySelector('#btn-start-run').addEventListener('click', () => {
+      if (window.matchMedia('(pointer: coarse)').matches) {
+        tryEnterFullscreen();
+      }
+      onStartRun(parseSeedInput());
+    });
+
+    stageEl.querySelector('#btn-start-endless')?.addEventListener('click', () => {
+      modalMode = 'endless';
+      render();
+    });
+
+    stageEl.querySelectorAll('[data-endless-relic]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const id = btn.dataset.endlessRelic;
+        if (selectedEndlessRelics.has(id)) selectedEndlessRelics.delete(id);
+        else selectedEndlessRelics.add(id);
+        render();
+      });
+    });
+    stageEl.querySelector('#btn-endless-all-relics')?.addEventListener('click', () => {
+      selectedEndlessRelics = new Set(collectedRelics);
+      render();
+    });
+    stageEl.querySelector('#btn-endless-clear-relics')?.addEventListener('click', () => {
+      selectedEndlessRelics.clear();
+      render();
+    });
+    stageEl.querySelector('#btn-confirm-endless')?.addEventListener('click', () => {
+      if (window.matchMedia('(pointer: coarse)').matches) {
+        tryEnterFullscreen();
+      }
+      modalMode = null;
+      onStartEndless(parseSeedInput(), [...selectedEndlessRelics]);
     });
 
     stageEl.querySelector('#btn-open-codex').addEventListener('click', onOpenCodex);
+    stageEl.querySelector('#btn-open-relic-codex')?.addEventListener('click', onOpenRelicCodex);
     stageEl.querySelector('#btn-test-unlock').addEventListener('click', onTestUnlock);
   }
 

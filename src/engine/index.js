@@ -18,8 +18,10 @@ export { generateMap } from './map.js';
 export {
   MIN_ACTIVE_DECK_SIZE,
   UNLOCK_BATCH_LABELS,
+  advanceEndlessCycle,
   applyPostBattleRecovery,
   buildStartingDeck,
+  createEndlessRun,
   createRun,
   generateBattleRewards,
   isCardUnlocked,
@@ -28,6 +30,7 @@ export {
   moveCardToReserve,
   pickEncounterForFloor,
   recordCollectedCards,
+  recordCollectedRelics,
   recordRunStats,
   restHeal,
   unlockBatch,

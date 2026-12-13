@@ -5,10 +5,12 @@ import eventsData from './data/events.json';
 import relicsData from './data/relics.json';
 import {
   UNLOCK_BATCH_LABELS,
+  advanceEndlessCycle,
   applyPostBattleRecovery,
   clearRunSnapshot,
   createAnonymousProfile,
   createBattle,
+  createEndlessRun,
   createRun,
   exportActiveProgressCode,
   generateBattleRewards,
@@ -21,6 +23,7 @@ import {
   pickEncounterForFloor,
   pickRandomEvent,
   recordCollectedCards,
+  recordCollectedRelics,
   recordRunStats,
   saveRunSnapshot,
   saveSettings,
@@ -68,6 +71,9 @@ function syncDeckToCollected(runState) {
   if (allOwned.length > 0) {
     recordCollectedCards(allOwned);
   }
+  if (Array.isArray(runState.relics) && runState.relics.length > 0) {
+    recordCollectedRelics(runState.relics);
+  }
 }
 
 function showHome() {
@@ -81,6 +87,7 @@ function showHome() {
     savedSnapshot,
     profilesData,
     unlockProgress,
+    relicCatalog: relicsData.relics,
     muted: settings.muted,
     onToggleMute: () => {
       const s = loadSettings();
@@ -121,9 +128,24 @@ function showHome() {
       });
       showMap();
     },
+    onStartEndless: (seed, startingRelicIds) => {
+      soundManager.playPaper();
+      const progress = loadUnlockProgress();
+      currentRun = createEndlessRun({
+        seed,
+        starterDeck: cardsData.starterDeck,
+        collectedCards: progress.collectedCards,
+        startingRelicIds
+      });
+      showMap();
+    },
     onOpenCodex: () => {
       const progress = loadUnlockProgress();
-      mountCodexView(stageEl, cardsData.cards, progress, showHome);
+      mountCodexView(stageEl, cardsData.cards, relicsData.relics, progress, showHome, 'cards');
+    },
+    onOpenRelicCodex: () => {
+      const progress = loadUnlockProgress();
+      mountCodexView(stageEl, cardsData.cards, relicsData.relics, progress, showHome, 'relics');
     },
     onTestUnlock: () => {
       const sample = cardsData.cards.filter((c) => c.unlock_batch === 'U1');
@@ -167,7 +189,9 @@ function showMap() {
 }
 
 function showSummary(result) {
-  recordRunStats(currentRun.currentLayer, result === 'victory');
+  const isEndless = currentRun.mode === 'endless';
+  const reachedLayer = isEndless ? currentRun.totalLayer || currentRun.currentLayer : currentRun.currentLayer;
+  recordRunStats(reachedLayer, result === 'victory', undefined, isEndless);
   syncDeckToCollected(currentRun);
   clearRunSnapshot();
   mountSummaryView(stageEl, {
@@ -219,13 +243,33 @@ function mountResumedBattle(battleContext) {
       currentRun.heroHp = finalState.hero.hp;
 
       if (isBoss) {
+        const finishBoss = () => {
+          if (currentRun.mode === 'endless') {
+            const clearedCycle = currentRun.endlessCycle || 1;
+            const rec = advanceEndlessCycle(currentRun);
+            const overlay = document.createElement('div');
+            overlay.className = 'overlay';
+            overlay.innerHTML = `
+              <div class="modal">
+                <h2>🌊 第 ${clearedCycle} 輪破關！</h2>
+                <p>成功擊敗羅三刀（累計第 ${currentRun.totalLayer} 層），回復 ${rec.healed} 點生命！<br/>水勢再漲，準備邁入無盡第 ${currentRun.endlessCycle} 輪（敵人水閘與戰力微幅強化）。</p>
+                <button class="btn primary" id="btn-next-endless-cycle">繼續前進</button>
+              </div>
+            `;
+            overlay.querySelector('#btn-next-endless-cycle').addEventListener('click', () => {
+              overlay.remove();
+              showMap();
+            });
+            stageEl.appendChild(overlay);
+          } else {
+            showSummary('victory');
+          }
+        };
         const { unlockedNow } = unlockBatch('U3', cardsData.cards);
         if (unlockedNow.length > 0) {
-          showUnlockModal(stageEl, unlockedNow, UNLOCK_BATCH_LABELS.U3, () => {
-            showSummary('victory');
-          });
+          showUnlockModal(stageEl, unlockedNow, UNLOCK_BATCH_LABELS.U3, finishBoss);
         } else {
-          showSummary('victory');
+          finishBoss();
         }
         return;
       }
@@ -284,10 +328,19 @@ function launchBattle({ layer, col, encounter, isElite = false, isBoss = false, 
   const bonusStartWater = currentRun.nextBattleBonusWater || 0;
   currentRun.nextBattleBonusWater = 0;
 
+  let scaledEncounter = encounter;
+  if (currentRun.mode === 'endless' && (currentRun.endlessCycle || 1) > 1) {
+    const cycleBonus = currentRun.endlessCycle - 1;
+    scaledEncounter = {
+      ...encounter,
+      coreHp: encounter.coreHp + cycleBonus * 3
+    };
+  }
+
   const { state } = createBattle({
-    seed: (currentRun.seed + layer * 100 + col) | 0,
+    seed: (currentRun.seed + (currentRun.totalLayer || layer) * 100 + col) | 0,
     deckCardIds: currentRun.deck,
-    encounter,
+    encounter: scaledEncounter,
     cardCatalog: cardsData.cards,
     enemyCatalog: enemiesData.enemies,
     heroHp: currentRun.heroHp,
@@ -342,6 +395,7 @@ function handleSelectNode(nodeId) {
   if (!node) return;
   node.visited = true;
   currentRun.currentLayer = node.layer;
+  currentRun.totalLayer = (currentRun.totalLayer || 0) + 1;
   currentRun.currentNodeId = node.id;
 
   if (node.type === 'battle' || node.type === 'elite') {

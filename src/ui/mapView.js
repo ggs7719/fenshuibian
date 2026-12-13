@@ -90,7 +90,11 @@ export function mountMapView(stageEl, runState, relicCatalog, onSelectNode, onEd
           <span class="stat-pill"><strong>沈清</strong> 生命 ${runState.heroHp}/${runState.heroMaxHp}</span>
           <span class="stat-pill">水票：<strong>${runState.tickets}</strong></span>
           <span class="stat-pill">牌組：<strong>${runState.deck.length}</strong> 張</span>
-          <span class="stat-pill">層數：<strong>${runState.currentLayer}/10</strong></span>
+          <span class="stat-pill">${
+            runState.mode === 'endless'
+              ? `無盡第 <strong>${runState.totalLayer || 0}</strong> 層（第 ${runState.endlessCycle || 1} 輪）`
+              : `層數：<strong>${runState.currentLayer}/10</strong>`
+          }</span>
           <span class="stat-pill muted">種子：${runState.seed}</span>
         </div>
         <div class="map-header-btns">
@@ -146,7 +150,7 @@ export function mountMapView(stageEl, runState, relicCatalog, onSelectNode, onEd
                   >
                     <div class="node-icon">${meta.icon}</div>
                     <div class="node-text">
-                      <span class="node-layer">L${node.layer}</span>
+                      <span class="node-layer">L${runState.mode === 'endless' ? ((runState.endlessCycle || 1) - 1) * 10 + node.layer : node.layer}</span>
                       <span class="node-label">${meta.label}</span>
                     </div>
                   </button>

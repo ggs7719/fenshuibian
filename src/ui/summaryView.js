@@ -5,12 +5,21 @@ export function mountSummaryView(stageEl, { result, runState, cardCatalog, relic
   const cardMap = new Map(cardCatalog.map((c) => [c.id, c]));
   const relicMap = new Map(relicCatalog.map((r) => [r.id, r]));
 
+  const isEndless = runState.mode === 'endless';
+  const reachedLayer = isEndless ? runState.totalLayer || runState.currentLayer : runState.currentLayer;
+
   stageEl.innerHTML = `
     <div class="screen-root summary-root">
       <div class="summary-panel">
-        <div class="summary-badge ${result}">${result === 'victory' ? '通關勝利！' : '本輪戰敗'}</div>
+        <div class="summary-badge ${result}">${
+          isEndless
+            ? `無盡模式・止步第 ${reachedLayer} 層`
+            : result === 'victory'
+              ? '通關勝利！'
+              : '本輪戰敗'
+        }</div>
         <div class="summary-meta">
-          <span>到達層數：<strong>${runState.currentLayer} / 10</strong></span>
+          <span>到達層數：<strong>${isEndless ? `第 ${reachedLayer} 層（第 ${runState.endlessCycle || 1} 輪）` : `${runState.currentLayer} / 10`}</strong></span>
           <span>本輪用時：<strong>${mins}:${secs}</strong></span>
           <span>剩餘水票：<strong>${runState.tickets}</strong></span>
           <span>種子碼：<strong>${runState.seed}</strong></span>

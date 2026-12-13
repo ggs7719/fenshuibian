@@ -1,4 +1,5 @@
 import cardsData from '../data/cards.json';
+import relicsData from '../data/relics.json';
 
 export const RUN_STORAGE_KEY = 'fenshuibian_run_v1';
 export const SETTINGS_STORAGE_KEY = 'fenshuibian_settings_v1';
@@ -140,13 +141,20 @@ export function saveSettings(settings, storage) {
 }
 
 const ALL_CARD_IDS = (cardsData?.cards || []).map((c) => c.id);
+const ALL_RELIC_IDS = (relicsData?.relics || []).map((r) => r.id);
 const BATCH_LIST = ['U1', 'U2', 'U3'];
 
 export function exportActiveProgressCode(storage) {
   const s = getStorage(storage);
   if (!s) return '';
   const pid = getActiveProfileId(s);
-  let unlocks = { version: 1, batches: [], collectedCards: [], stats: { runs: 0, wins: 0, bestLayer: 0 } };
+  let unlocks = {
+    version: 1,
+    batches: [],
+    collectedCards: [],
+    collectedRelics: [],
+    stats: { runs: 0, wins: 0, bestLayer: 0, endlessBestLayer: 0 }
+  };
   try {
     const rawU = s.getItem(scopedKey('fenshuibian_unlocks_v1', pid));
     if (rawU) unlocks = { ...unlocks, ...JSON.parse(rawU) };
@@ -157,6 +165,12 @@ export function exportActiveProgressCode(storage) {
   let cardMask = 0n;
   ALL_CARD_IDS.forEach((id, idx) => {
     if (collectedSet.has(id)) cardMask |= 1n << BigInt(idx);
+  });
+
+  const relicSet = new Set(unlocks.collectedRelics || []);
+  let relicMask = 0;
+  ALL_RELIC_IDS.forEach((id, idx) => {
+    if (relicSet.has(id)) relicMask |= 1 << idx;
   });
 
   const batchSet = new Set(unlocks.batches || []);
@@ -172,8 +186,11 @@ export function exportActiveProgressCode(storage) {
   const runs = Math.max(0, Number(unlocks.stats?.runs) || 0).toString(36).toUpperCase();
   const wins = Math.max(0, Number(unlocks.stats?.wins) || 0).toString(36).toUpperCase();
   const best = Math.max(0, Number(unlocks.stats?.bestLayer) || 0).toString(36).toUpperCase();
+  const endlessBest = Math.max(0, Number(unlocks.stats?.endlessBestLayer) || 0)
+    .toString(36)
+    .toUpperCase();
 
-  return `FSB-${cardMask.toString(36).toUpperCase()}-${flags.toString(36).toUpperCase()}-${runs}.${wins}.${best}`;
+  return `FSB-${cardMask.toString(36).toUpperCase()}-${flags.toString(36).toUpperCase()}-${runs}.${wins}.${best}.${relicMask.toString(36).toUpperCase()}.${endlessBest}`;
 }
 
 export function importProgressCode(code, storage) {
@@ -188,21 +205,24 @@ export function importProgressCode(code, storage) {
     const cardMask = BigInt(parseIntFromBase36(parts[1]));
     const flags = parseInt(parts[2], 36);
     const statParts = parts[3].split('.');
-    if (Number.isNaN(flags) || statParts.length !== 3) {
+    if (Number.isNaN(flags) || (statParts.length !== 3 && statParts.length !== 5)) {
       throw new Error('精簡進度碼格式錯誤');
     }
     const collectedCards = ALL_CARD_IDS.filter((_, idx) => (cardMask & (1n << BigInt(idx))) !== 0n);
+    const relicMask = statParts.length >= 4 ? parseInt(statParts[3], 36) || 0 : 0;
+    const collectedRelics = ALL_RELIC_IDS.filter((_, idx) => (relicMask & (1 << idx)) !== 0);
     const batches = BATCH_LIST.filter((_, idx) => (flags & (1 << idx)) !== 0);
     const stats = {
       runs: parseInt(statParts[0], 36) || 0,
       wins: parseInt(statParts[1], 36) || 0,
-      bestLayer: parseInt(statParts[2], 36) || 0
+      bestLayer: parseInt(statParts[2], 36) || 0,
+      endlessBestLayer: statParts.length >= 5 ? parseInt(statParts[4], 36) || 0 : 0
     };
     const data = createAnonymousProfile('匯入旅人', s);
     const pid = data.activeId;
     s.setItem(
       scopedKey('fenshuibian_unlocks_v1', pid),
-      JSON.stringify({ version: 1, batches, collectedCards, stats })
+      JSON.stringify({ version: 1, batches, collectedCards, collectedRelics, stats })
     );
     s.setItem(
       scopedKey(SETTINGS_STORAGE_KEY, pid),

@@ -15,7 +15,8 @@ export function loadUnlockProgress(storage = typeof localStorage !== 'undefined'
     version: 1,
     batches: [],
     collectedCards: [],
-    stats: { runs: 0, wins: 0, bestLayer: 0 }
+    collectedRelics: [],
+    stats: { runs: 0, wins: 0, bestLayer: 0, endlessBestLayer: 0 }
   };
   if (!storage) return defaultData;
   try {
@@ -28,6 +29,7 @@ export function loadUnlockProgress(storage = typeof localStorage !== 'undefined'
         ...defaultData,
         ...parsed,
         collectedCards: Array.isArray(parsed.collectedCards) ? parsed.collectedCards : [],
+        collectedRelics: Array.isArray(parsed.collectedRelics) ? parsed.collectedRelics : [],
         stats: { ...defaultData.stats, ...(parsed.stats || {}) }
       };
     }
@@ -60,11 +62,31 @@ export function recordCollectedCards(cardIds, storage = typeof localStorage !== 
   return progress;
 }
 
-export function recordRunStats(layer, won, storage = typeof localStorage !== 'undefined' ? localStorage : null) {
+export function recordCollectedRelics(relicIds, storage = typeof localStorage !== 'undefined' ? localStorage : null) {
+  const progress = loadUnlockProgress(storage);
+  const set = new Set(progress.collectedRelics || []);
+  let changed = false;
+  for (const id of relicIds || []) {
+    if (id && !set.has(id)) {
+      set.add(id);
+      changed = true;
+    }
+  }
+  if (changed) {
+    progress.collectedRelics = [...set];
+    saveUnlockProgress(progress, storage);
+  }
+  return progress;
+}
+
+export function recordRunStats(layer, won, storage = typeof localStorage !== 'undefined' ? localStorage : null, isEndless = false) {
   const progress = loadUnlockProgress(storage);
   progress.stats.runs = (progress.stats.runs || 0) + 1;
   if (won) progress.stats.wins = (progress.stats.wins || 0) + 1;
   progress.stats.bestLayer = Math.max(progress.stats.bestLayer || 0, layer || 0);
+  if (isEndless) {
+    progress.stats.endlessBestLayer = Math.max(progress.stats.endlessBestLayer || 0, layer || 0);
+  }
   saveUnlockProgress(progress, storage);
   return progress;
 }
@@ -123,6 +145,9 @@ export function createRun({ seed, starterDeck, collectedCards = [] }) {
   const map = generateMap(seed);
   const initialDeck = buildStartingDeck(seed, starterDeck, collectedCards);
   return {
+    mode: 'standard',
+    endlessCycle: 1,
+    totalLayer: 0,
     seed: seed | 0,
     rngState: (seed ^ 0x9e3779b9) | 0,
     faction: 'purifier',
@@ -138,6 +163,29 @@ export function createRun({ seed, starterDeck, collectedCards = [] }) {
     currentLayer: 0, // 0 = before layer 1
     currentNodeId: null
   };
+}
+
+export function createEndlessRun({
+  seed,
+  starterDeck,
+  collectedCards = [],
+  startingRelicIds = []
+}) {
+  const run = createRun({ seed, starterDeck, collectedCards });
+  run.mode = 'endless';
+  run.endlessCycle = 1;
+  run.totalLayer = 0;
+  run.relics = [...new Set(startingRelicIds || [])];
+  return run;
+}
+
+export function advanceEndlessCycle(runState) {
+  runState.endlessCycle = (runState.endlessCycle || 1) + 1;
+  runState.map = generateMap((runState.seed + runState.endlessCycle * 7919) | 0);
+  runState.currentLayer = 0;
+  runState.currentNodeId = null;
+  const recovery = applyPostBattleRecovery(runState, 5);
+  return recovery;
 }
 
 export function restHeal(runState) {

@@ -7,54 +7,131 @@ const RARITY_LABELS = {
   epic: '史詩'
 };
 
-export function mountCodexView(stageEl, cardCatalog, unlockProgress, onBack) {
+const RELIC_ICONS = {
+  reservoir: '🏺',
+  divert_compass: '🧭',
+  purify_pearl: '🔮',
+  levee_map: '🗺',
+  intercept_hook: '🪝',
+  ticket_pouch: '👝',
+  lotus_lamp: '🪷',
+  ration_bag: '🎒',
+  iron_gate_key: '🗝',
+  water_gauge: '📏',
+  water_charm: '🧿',
+  merchant_iou: '📜'
+};
+
+export function mountCodexView(
+  stageEl,
+  cardCatalog,
+  relicCatalog,
+  unlockProgress,
+  onBack,
+  initialTab = 'cards'
+) {
+  let activeTab = initialTab;
   const rewardCards = cardCatalog.filter((c) => c.rarity !== 'starter');
   const unlockedCount = rewardCards.filter((c) => isCardUnlocked(c, unlockProgress)).length;
   const collectedSet = new Set(unlockProgress?.collectedCards || []);
   const collectedCount = rewardCards.filter((c) => collectedSet.has(c.id)).length;
 
-  stageEl.innerHTML = `
-    <div class="screen-root codex-root">
-      <header class="screen-header">
-        <div>
-          <h2>卡牌圖鑑（已解鎖 ${unlockedCount} / ${rewardCards.length} ｜ 已收錄進起始抽池 ${collectedCount} / ${rewardCards.length}）</h2>
-        </div>
-        <button class="btn" id="btn-codex-back">返回主畫面</button>
-      </header>
+  const collectedRelicSet = new Set(unlockProgress?.collectedRelics || []);
+  const collectedRelicsCount = relicCatalog.filter((r) => collectedRelicSet.has(r.id)).length;
 
-      <div class="codex-grid">
-        ${rewardCards
-          .map((card) => {
-            const unlocked = isCardUnlocked(card, unlockProgress);
-            if (!unlocked) {
-              return `
-                <div class="codex-card locked-card">
-                  <div class="codex-silhouette">？</div>
-                  <div class="codex-lock-cond">未解鎖<br/>條件：${UNLOCK_BATCH_LABELS[card.unlock_batch] || ''}</div>
-                </div>
-              `;
-            }
-            return `
-              <div class="codex-card rarity-${card.rarity} type-${card.type}" data-card-id="${card.id}" title="右鍵查看詳細說明">
-                ${renderRarityGemHtml(card.rarity)}
-                <div class="card-top">
-                  <span class="card-cost">${card.cost}水</span>
-                  <span class="card-type-badge badge-${card.type}">${card.type === 'unit' ? '單位' : card.type === 'building' ? '建築' : '法術'}</span>
-                  <span class="card-rarity rarity-tag-${card.rarity}">${RARITY_LABELS[card.rarity]}</span>
-                </div>
-                ${renderCardArtHtml(card)}
-                <div class="card-name">${card.name}${collectedSet.has(card.id) ? ' ★' : ''}</div>
-                <div class="card-text">${card.text}</div>
-                <div class="card-stats stats-${card.type}">
-                  ${card.type === 'unit' ? `攻 ${card.atk} ／ 血 ${card.hp}` : card.type === 'building' ? `⛩ 耐久 ${card.hp}` : '✦ 即時法術'}
-                </div>
-              </div>
-            `;
-          })
-          .join('')}
+  function render() {
+    stageEl.innerHTML = `
+      <div class="screen-root codex-root">
+        <header class="screen-header">
+          <div class="codex-header-left">
+            <h2>${
+              activeTab === 'cards'
+                ? `卡牌圖鑑（已解鎖 ${unlockedCount} / ${rewardCards.length} ｜ 已收錄 ${collectedCount} / ${rewardCards.length}）`
+                : `遺物圖鑑（已收集 ${collectedRelicsCount} / ${relicCatalog.length}）`
+            }</h2>
+            <div class="codex-tabs">
+              <button class="btn ${activeTab === 'cards' ? 'primary' : ''}" id="tab-codex-cards">卡牌圖鑑</button>
+              <button class="btn ${activeTab === 'relics' ? 'primary' : ''}" id="tab-codex-relics">遺物圖鑑</button>
+            </div>
+          </div>
+          <button class="btn" id="btn-codex-back">返回主畫面</button>
+        </header>
+
+        ${
+          activeTab === 'cards'
+            ? `
+          <div class="codex-grid">
+            ${rewardCards
+              .map((card) => {
+                const unlocked = isCardUnlocked(card, unlockProgress);
+                if (!unlocked) {
+                  return `
+                    <div class="codex-card locked-card">
+                      <div class="codex-silhouette">？</div>
+                      <div class="codex-lock-cond">未解鎖<br/>條件：${UNLOCK_BATCH_LABELS[card.unlock_batch] || ''}</div>
+                    </div>
+                  `;
+                }
+                return `
+                  <div class="codex-card rarity-${card.rarity} type-${card.type}" data-card-id="${card.id}" title="點擊或右鍵查看詳細說明">
+                    ${renderRarityGemHtml(card.rarity)}
+                    <div class="card-top">
+                      <span class="card-cost">${card.cost}水</span>
+                      <span class="card-type-badge badge-${card.type}">${card.type === 'unit' ? '單位' : card.type === 'building' ? '建築' : '法術'}</span>
+                      <span class="card-rarity rarity-tag-${card.rarity}">${RARITY_LABELS[card.rarity]}</span>
+                    </div>
+                    ${renderCardArtHtml(card)}
+                    <div class="card-name">${card.name}${collectedSet.has(card.id) ? ' ★' : ''}</div>
+                    <div class="card-text">${card.text}</div>
+                    <div class="card-stats stats-${card.type}">
+                      ${card.type === 'unit' ? `攻 ${card.atk} ／ 血 ${card.hp}` : card.type === 'building' ? `⛩ 耐久 ${card.hp}` : '✦ 即時法術'}
+                    </div>
+                  </div>
+                `;
+              })
+              .join('')}
+          </div>
+        `
+            : `
+          <div class="relic-codex-grid">
+            ${relicCatalog
+              .map((relic) => {
+                const owned = collectedRelicSet.has(relic.id);
+                if (!owned) {
+                  return `
+                    <div class="relic-codex-card locked-card">
+                      <div class="relic-codex-icon">？</div>
+                      <div class="relic-codex-name">未收錄遺物</div>
+                      <div class="relic-codex-text muted">取得途徑：擊敗菁英敵人、商店購買或事件「乾井」取得</div>
+                    </div>
+                  `;
+                }
+                return `
+                  <div class="relic-codex-card collected">
+                    <div class="relic-codex-badge">已收錄</div>
+                    <div class="relic-codex-icon">${RELIC_ICONS[relic.id] || '💠'}</div>
+                    <div class="relic-codex-name">${relic.name}</div>
+                    <div class="relic-codex-text">${relic.text}</div>
+                  </div>
+                `;
+              })
+              .join('')}
+          </div>
+        `
+        }
       </div>
-    </div>
-  `;
+    `;
 
-  stageEl.querySelector('#btn-codex-back').addEventListener('click', onBack);
+    stageEl.querySelector('#tab-codex-cards').addEventListener('click', () => {
+      activeTab = 'cards';
+      render();
+    });
+    stageEl.querySelector('#tab-codex-relics').addEventListener('click', () => {
+      activeTab = 'relics';
+      render();
+    });
+    stageEl.querySelector('#btn-codex-back').addEventListener('click', onBack);
+  }
+
+  render();
 }
