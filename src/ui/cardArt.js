@@ -15,6 +15,18 @@ const PAINTED_IDS = new Set([
   'heart_of_drought',
   'counterflow_boat',
   'traveling_doctor',
+  'purifying_rain',
+  'torrent_impact',
+  'waterwheel',
+  'flood_priest',
+  'divert_decree',
+  'nourish_earth',
+  'master_purifier',
+  'levee_colossus',
+  'all_canals_one',
+  'old_master_shen_yuan',
+  'water_carrier',
+  'blacksmith_apprentice',
   '../boss_luosandao'
 ]);
 
