@@ -254,23 +254,114 @@ export function mountBattleView(stageEl, initialState, onBattleEnd, onStateChang
 
   if (onStateChange) onStateChange(state);
 
+  function applyStepToDisplayState(displayState, stepEvents, finalState) {
+    for (const ev of stepEvents) {
+      if (ev.type === 'WATER_LEVEL_CHANGED' && displayState.lanes[ev.lane]) {
+        displayState.lanes[ev.lane].waterLevel = ev.to;
+      } else if (ev.type === 'LANE_POLLUTED' && displayState.lanes[ev.lane]) {
+        displayState.lanes[ev.lane].polluted = true;
+      } else if (ev.type === 'LANE_CLEANSED' && displayState.lanes[ev.lane]) {
+        displayState.lanes[ev.lane].polluted = false;
+      } else if (ev.type === 'HERO_DAMAGED' || ev.type === 'HERO_HEALED') {
+        displayState.hero.hp = ev.remainingHp;
+      } else if (ev.type === 'CORE_DAMAGED' || ev.type === 'CORE_HEALED') {
+        displayState.enemyCore.hp = ev.remainingHp;
+      } else if (ev.type === 'UNIT_DAMAGED' || ev.type === 'UNIT_HEALED') {
+        const slots =
+          ev.side === 'player'
+            ? displayState.lanes[ev.lane]?.playerSlots
+            : displayState.lanes[ev.lane]?.enemySlots;
+        if (slots?.[ev.slot]) {
+          slots[ev.slot].hp = ev.remainingHp;
+        }
+      } else if (ev.type === 'UNIT_DIED') {
+        const slots =
+          ev.side === 'player'
+            ? displayState.lanes[ev.lane]?.playerSlots
+            : displayState.lanes[ev.lane]?.enemySlots;
+        if (slots) slots[ev.slot] = null;
+      } else if (ev.type === 'UNIT_MOVED') {
+        const fromSlots =
+          ev.side === 'player'
+            ? displayState.lanes[ev.fromLane]?.playerSlots
+            : displayState.lanes[ev.fromLane]?.enemySlots;
+        const toSlots =
+          ev.side === 'player'
+            ? displayState.lanes[ev.toLane]?.playerSlots
+            : displayState.lanes[ev.toLane]?.enemySlots;
+        if (fromSlots && toSlots && fromSlots[ev.fromSlot]) {
+          toSlots[ev.toSlot] = fromSlots[ev.fromSlot];
+          fromSlots[ev.fromSlot] = null;
+        }
+      } else if (ev.type === 'UNIT_SUMMONED' && ev.side === 'enemy') {
+        const finalUnit = finalState.lanes[ev.lane]?.enemySlots?.[ev.slot];
+        if (displayState.lanes[ev.lane]?.enemySlots) {
+          displayState.lanes[ev.lane].enemySlots[ev.slot] = finalUnit
+            ? JSON.parse(JSON.stringify(finalUnit))
+            : { enemyId: ev.enemyId, name: ev.name, hp: 4, maxHp: 4, atk: 2 };
+        }
+      } else if (ev.type === 'WATER_GAINED') {
+        displayState.water += ev.amount;
+      } else if (ev.type === 'PRICE_RAISED') {
+        displayState.nextTurnCostModifier = (displayState.nextTurnCostModifier || 0) + ev.amount;
+      } else if (ev.type === 'TURN_STARTED') {
+        displayState.turn = ev.turn;
+        displayState.water = ev.water;
+      } else if (ev.type === 'BATTLE_ENDED') {
+        displayState.result = ev.result;
+      }
+    }
+  }
+
   function handleAction(action) {
     if (isAnimating) return;
     try {
       const turnBefore = state.turn;
+      const prevState = state;
       const res = dispatch(state, action);
-      state = res.state;
+      const finalState = res.state;
       selection = null;
+      const settings = loadSettings();
+
+      if (action.type === 'END_TURN') {
+        isAnimating = true;
+        const displayState = JSON.parse(JSON.stringify(prevState));
+        state = displayState;
+        statusMsg = '回合結束，依序結算效果與敵方行動…';
+        render();
+
+        playBattleEventsSequentially(
+          stageEl,
+          res.events,
+          settings.fastEnemyTurn,
+          (stepEvents, label) => {
+            applyStepToDisplayState(displayState, stepEvents, finalState);
+            const stepLines = formatLogEvents(turnBefore, stepEvents);
+            if (stepLines.length > 0) {
+              battleLog.push(...stepLines);
+            }
+            if (label) statusMsg = label;
+            render();
+          },
+          () => {
+            state = finalState;
+            turnStartSnapshot = JSON.parse(JSON.stringify(finalState));
+            turnStartLogLength = battleLog.length;
+            hasTurnActions = false;
+            isAnimating = false;
+            statusMsg = formatEventsSummary(res.events) || statusMsg;
+            if (onStateChange) onStateChange(state);
+            render();
+          }
+        );
+        return;
+      }
+
+      state = finalState;
+      hasTurnActions = true;
       const newLines = formatLogEvents(turnBefore, res.events);
       if (newLines.length > 0) {
         battleLog.push(...newLines);
-      }
-      if (action.type === 'END_TURN') {
-        turnStartSnapshot = JSON.parse(JSON.stringify(state));
-        turnStartLogLength = battleLog.length;
-        hasTurnActions = false;
-      } else {
-        hasTurnActions = true;
       }
       statusMsg = formatEventsSummary(res.events) || statusMsg;
       if (state.pendingDiscard > 0) {
@@ -278,28 +369,7 @@ export function mountBattleView(stageEl, initialState, onBattleEnd, onStateChang
       }
       if (onStateChange) onStateChange(state);
       render();
-      const settings = loadSettings();
-      if (action.type === 'END_TURN') {
-        isAnimating = true;
-        playBattleEventsSequentially(
-          stageEl,
-          res.events,
-          settings.fastEnemyTurn,
-          (label) => {
-            statusMsg = label;
-            const statusEl = stageEl.querySelector('.status-msg');
-            if (statusEl) statusEl.textContent = label;
-          },
-          () => {
-            isAnimating = false;
-            statusMsg = formatEventsSummary(res.events) || statusMsg;
-            const statusEl = stageEl.querySelector('.status-msg');
-            if (statusEl) statusEl.textContent = statusMsg;
-          }
-        );
-      } else {
-        playBattleEvents(stageEl, res.events, settings.fastEnemyTurn);
-      }
+      playBattleEvents(stageEl, res.events, settings.fastEnemyTurn);
     } catch (err) {
       statusMsg = `無法執行：${err.message}`;
       render();

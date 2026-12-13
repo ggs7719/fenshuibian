@@ -226,7 +226,7 @@ export function playBattleEventsSequentially(stageEl, events, fastMode = false, 
     }
     const step = steps[idx++];
     const label = describeStep(step);
-    if (label && onStepLabel) onStepLabel(label);
+    if (onStepLabel) onStepLabel(step, label);
     playBattleEvents(stageEl, step, fastMode);
     const delay = label ? stepMs : Math.round(stepMs * 0.45);
     setTimeout(runNext, delay);
