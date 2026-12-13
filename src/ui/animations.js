@@ -21,7 +21,24 @@ export function playBattleEvents(stageEl, events, fastMode = false) {
       const laneEl = stageEl.querySelector(`.lane-row[data-lane="${ev.lane}"]`);
       if (laneEl) {
         laneEl.classList.add('anim-water-surge');
-        setTimeout(() => laneEl.classList.remove('anim-water-surge'), fastMode ? 260 : 500);
+        setTimeout(() => laneEl.classList.remove('anim-water-surge'), fastMode ? 280 : 540);
+      }
+    } else if (ev.type === 'WATER_LEVEL_CHANGED') {
+      const delta = (ev.to ?? 0) - (ev.from ?? 0);
+      const laneEl = stageEl.querySelector(`.lane-row[data-lane="${ev.lane}"]`);
+      if (laneEl && delta !== 0) {
+        const cls = delta > 0 ? 'anim-water-surge' : 'anim-water-drain';
+        if (delta > 0) soundManager.playWater();
+        laneEl.classList.add(cls);
+        setTimeout(() => laneEl.classList.remove(cls), fastMode ? 280 : 540);
+        const ctrlEl = laneEl.querySelector('.lane-controls');
+        if (ctrlEl) {
+          spawnFloatingNumber(
+            ctrlEl,
+            delta > 0 ? `💧 水位 +${delta} (${ev.to}/3)` : `💨 水位 ${delta} (${ev.to}/3)`,
+            delta > 0 ? 'water-up' : 'water-down'
+          );
+        }
       }
     } else if (ev.type === 'CARD_PLAYED') {
       soundManager.playPaper();
@@ -91,8 +108,9 @@ export function playBattleEvents(stageEl, events, fastMode = false) {
       const targetEl = stageEl.querySelector(sel);
       if (targetEl) {
         targetEl.classList.add('anim-hit-shake');
+        spawnImpactSlash(targetEl);
         spawnFloatingNumber(targetEl, `-${ev.amount}`, 'dmg');
-        setTimeout(() => targetEl.classList.remove('anim-hit-shake'), fastMode ? 200 : 380);
+        setTimeout(() => targetEl.classList.remove('anim-hit-shake'), fastMode ? 240 : 420);
       }
     } else if (ev.type === 'UNIT_HEALED') {
       const targetEl = stageEl.querySelector(
@@ -113,19 +131,28 @@ export function playBattleEvents(stageEl, events, fastMode = false) {
       const coreEl = stageEl.querySelector('[data-core-target]');
       if (coreEl) {
         coreEl.classList.add('anim-hit-shake');
+        spawnImpactSlash(coreEl);
         spawnFloatingNumber(coreEl, `-${ev.amount}`, 'dmg');
-        setTimeout(() => coreEl.classList.remove('anim-hit-shake'), fastMode ? 200 : 380);
+        setTimeout(() => coreEl.classList.remove('anim-hit-shake'), fastMode ? 240 : 420);
       }
     } else if (ev.type === 'HERO_DAMAGED') {
       soundManager.playDamage();
       const heroEl = stageEl.querySelector('[data-hero-target]');
       if (heroEl) {
         heroEl.classList.add('anim-hit-shake');
+        spawnImpactSlash(heroEl);
         spawnFloatingNumber(heroEl, `-${ev.amount}`, 'dmg');
-        setTimeout(() => heroEl.classList.remove('anim-hit-shake'), fastMode ? 200 : 380);
+        setTimeout(() => heroEl.classList.remove('anim-hit-shake'), fastMode ? 240 : 420);
       }
     }
   }
+}
+
+function spawnImpactSlash(anchorEl) {
+  const slash = document.createElement('div');
+  slash.className = 'impact-slash';
+  anchorEl.appendChild(slash);
+  setTimeout(() => slash.remove(), 420);
 }
 
 function spawnFloatingNumber(anchorEl, text, kind) {
