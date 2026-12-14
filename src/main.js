@@ -27,6 +27,7 @@ import {
   recordCollectedCards,
   recordCollectedRelics,
   recordRunStats,
+  saveEndlessState,
   saveRunSnapshot,
   saveSettings,
   switchActiveProfile,

@@ -34,8 +34,6 @@ export function mountHomeView(
   const collectedRelicSet = new Set(collectedRelics);
   const savedEndless = loadEndlessState();
   const stats = unlockProgress?.stats || { runs: 0, wins: 0, bestLayer: 0, endlessBestLayer: 0 };
-  const hasClearedStandard =
-    (stats.wins || 0) > 0 || (unlockProgress?.batches || []).includes('U3');
 
   let modalMode = null; // 'settings' | 'profiles' | 'backup' | 'share' | 'endless' | null
   let backupMsg = '';
@@ -126,7 +124,7 @@ export function mountHomeView(
           }
           <div class="home-buttons">
             <button class="btn primary" id="btn-start-run">開始新局</button>
-            ${hasClearedStandard ? '<button class="btn accent-endless" id="btn-start-endless">無盡模式</button>' : ''}
+            <button class="btn accent-endless" id="btn-start-endless">無盡模式</button>
             <button class="btn btn-codex-cards" id="btn-open-codex">圖鑑</button>
             <a
               class="btn feedback-link-btn"
