@@ -1,6 +1,6 @@
 {
   "name": "fenshuibian",
-  "version": "1.0.9",
+  "version": "0.3.1",
   "private": true,
   "type": "module",
   "main": "electron/main.cjs",

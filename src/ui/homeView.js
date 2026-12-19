@@ -2,6 +2,7 @@ import { loadEndlessState } from '../engine/index.js';
 import { getStageAmbientHtml } from './ambientLayer.js';
 import { getRelicIcon } from './relicIcons.js';
 import { isFullscreen, toggleFullscreen, tryEnterFullscreen } from './scale.js';
+import { getLoadedVersion, initVersionFetch } from '../version.js';
 
 export function mountHomeView(
   stageEl,
@@ -25,8 +26,8 @@ export function mountHomeView(
     onTestUnlock
   }
 ) {
-  const appVersion = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '0.8.0';
-  const buildSerial = typeof __BUILD_SERIAL__ !== 'undefined' ? __BUILD_SERIAL__ : '';
+  initVersionFetch();
+  const appVersion = getLoadedVersion();
   const activeProfile =
     profilesData?.profiles?.find((p) => p.id === profilesData.activeId) || { label: '旅人一號' };
   const collectedCount = (unlockProgress?.collectedCards || []).length;
@@ -69,7 +70,7 @@ export function mountHomeView(
         ${getStageAmbientHtml()}
         <div class="home-top-utils">
           <div class="home-left-utils">
-            <span class="home-version">v${appVersion}｜${buildSerial}</span>
+            <span class="home-version" data-version-slot="1" style="${appVersion ? '' : 'display:none;'}">${appVersion || ''}</span>
             <span class="profile-chip">旅人：<strong>${activeProfile.label}</strong>（最高第 ${stats.bestLayer} 層・已收錄 ${collectedCount}/30 卡・${collectedRelics.length}/${relicCatalog.length || 12} 遺物）</span>
           </div>
           <div class="home-right-utils">
