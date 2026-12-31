@@ -19,7 +19,7 @@ export function mountRestView(stageEl, runState, cardCatalog, onDone) {
           <div class="rest-header-badge">渠畔營地</div>
           <h2>修渠整頓</h2>
           <div class="scene-banner">${renderInkSvgArt('rest_canal', '修渠')}</div>
-          <p>沈清目前生命：<strong>${runState.heroHp} / ${runState.heroMaxHp}</strong></p>
+          <p>${runState.faction === 'pirate' ? '江小魚' : '沈清'}目前生命：<strong>${runState.heroHp} / ${runState.heroMaxHp}</strong></p>
 
           ${
             mode === 'choose'

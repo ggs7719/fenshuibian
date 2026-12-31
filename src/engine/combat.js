@@ -233,6 +233,7 @@ export function playCard(state, handIndex, target, events) {
     const unit = {
       instanceId: `p_unit_${state.nextInstanceId++}`,
       cardId: card.id,
+      faction: card.faction || 'neutral',
       type: card.type,
       name: card.name,
       atk: card.atk || 0,

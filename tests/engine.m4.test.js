@@ -194,7 +194,8 @@ describe('分水汴 Engine - Milestone 4 Boss & Storage', () => {
     const deckB = buildStartingDeck(222, cardsData.starterDeck, p1Unlock.collectedCards);
     expect(deckA).toHaveLength(10);
     expect(deckB).toHaveLength(10);
-    expect(deckA.some((id) => p1Unlock.collectedCards.includes(id))).toBe(true);
+    expect(deckA).toEqual(cardsData.starterDeck);
+    expect(deckB).toEqual(cardsData.starterDeck);
 
     // Create Profile 2 -> completely isolated empty progress
     const profiles = createAnonymousProfile('小水滴', storage);

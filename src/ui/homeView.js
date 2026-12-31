@@ -1,4 +1,8 @@
-import { loadEndlessState } from '../engine/index.js';
+import {
+  loadEndlessState,
+  loadSettings,
+  saveSettings
+} from '../engine/index.js';
 import { getStageAmbientHtml } from './ambientLayer.js';
 import { getRelicIcon } from './relicIcons.js';
 import { isFullscreen, toggleFullscreen, tryEnterFullscreen } from './scale.js';
@@ -11,6 +15,7 @@ export function mountHomeView(
     profilesData,
     unlockProgress,
     relicCatalog = [],
+    rewardCardCount = 48,
     muted,
     onToggleMute,
     onSwitchProfile,
@@ -36,8 +41,8 @@ export function mountHomeView(
   const savedEndless = loadEndlessState();
   const stats = unlockProgress?.stats || { runs: 0, wins: 0, bestLayer: 0, endlessBestLayer: 0 };
 
-  let modalMode = null; // 'settings' | 'profiles' | 'backup' | 'share' | 'endless' | null
-  let selectedFaction = 'purifier';
+  let modalMode = null; // 'settings' | 'profiles' | 'backup' | 'share' | 'endless' | 'confirm_new_run' | null
+  let selectedFaction = loadSettings().selectedFaction || 'purifier';
   let backupMsg = '';
   let shareMsg = '';
   let customSeed = '';
@@ -72,7 +77,7 @@ export function mountHomeView(
         <div class="home-top-utils">
           <div class="home-left-utils">
             <span class="home-version" data-version-slot="1" style="${appVersion ? '' : 'display:none;'}">${appVersion || ''}</span>
-            <span class="profile-chip">旅人：<strong>${activeProfile.label}</strong>（最高第 ${stats.bestLayer} 層・已收錄 ${collectedCount}/30 卡・${collectedRelics.length}/${relicCatalog.length || 12} 遺物）</span>
+            <span class="profile-chip">旅人：<strong>${activeProfile.label}</strong>（最高第 ${stats.bestLayer} 層・已收錄 ${collectedCount}/${rewardCardCount} 卡・${collectedRelics.length}/${relicCatalog.length || 12} 遺物）</span>
           </div>
           <div class="home-right-utils">
             <button class="btn" id="btn-open-settings">設定</button>
@@ -297,7 +302,20 @@ export function mountHomeView(
             </div>
           </div>
         `
-                  : ''
+                  : modalMode === 'confirm_new_run'
+                    ? `
+          <div class="overlay">
+            <div class="modal">
+              <h3>⚠️ 覆蓋現有進度確認</h3>
+              <p>偵測到進行中的一輪（${savedSnapshot?.runState?.mode === 'endless' ? `無盡第 ${savedSnapshot.runState.totalLayer || 0} 層` : `第 ${savedSnapshot?.runState?.currentLayer || 0} 層`}），確定要放棄並以「${selectedFaction === 'pirate' ? '海盜・江小魚' : '淨水師・沈清'}」開始新局嗎？</p>
+              <div class="endless-prep-actions">
+                <button class="btn" id="btn-close-home-modal">取消</button>
+                <button class="btn danger" id="btn-confirm-overwrite-run">確定開始新局</button>
+              </div>
+            </div>
+          </div>
+        `
+                    : ''
         }
       </div>
     `;
@@ -415,14 +433,27 @@ export function mountHomeView(
     stageEl.querySelectorAll('[data-select-faction]').forEach((cardEl) => {
       cardEl.addEventListener('click', () => {
         selectedFaction = cardEl.dataset.selectFaction;
+        saveSettings({ ...loadSettings(), selectedFaction });
         render();
       });
     });
 
     stageEl.querySelector('#btn-start-run').addEventListener('click', () => {
+      if (savedSnapshot) {
+        modalMode = 'confirm_new_run';
+        render();
+        return;
+      }
       if (window.matchMedia('(pointer: coarse)').matches) {
         tryEnterFullscreen();
       }
+      onStartRun(parseSeedInput(), selectedFaction);
+    });
+    stageEl.querySelector('#btn-confirm-overwrite-run')?.addEventListener('click', () => {
+      if (window.matchMedia('(pointer: coarse)').matches) {
+        tryEnterFullscreen();
+      }
+      modalMode = null;
       onStartRun(parseSeedInput(), selectedFaction);
     });
 

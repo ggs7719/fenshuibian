@@ -91,6 +91,32 @@ export function mountCodexView(
         ${
           activeTab === 'cards'
             ? `
+          ${
+            factionFilter === 'pirate'
+              ? `
+            <div class="codex-hero-banner faction-pirate">
+              <div class="pirate-hero-emblem codex-hero-avatar">
+                <svg viewBox="0 0 48 48" width="44" height="44" aria-hidden="true"><path d="M12 40 V8 M12 9 L38 14 L30 21 L38 28 L12 29" fill="rgba(255,235,220,0.22)" stroke="#fff5eb" stroke-width="2.5" stroke-linejoin="round"/></svg>
+                <span>江小魚</span>
+              </div>
+              <div class="codex-hero-info">
+                <h3>水上漂・江小魚（海盜英雄）</h3>
+                <p>起始生命 22｜英雄技能「<strong>截流</strong>」：花 2 水指定水道水位 -1；若因此乾涸對敵水閘造成 1 傷（每回合 1 次）。</p>
+              </div>
+            </div>
+          `
+              : factionFilter === 'purifier'
+                ? `
+            <div class="codex-hero-banner faction-purifier">
+              <img class="codex-hero-avatar" src="./assets/hero_shenqing.webp" alt="淨水師・沈清" />
+              <div class="codex-hero-info">
+                <h3>淨水師・沈清（淨水師英雄）</h3>
+                <p>起始生命 20｜英雄技能「<strong>淨渠</strong>」：花 2 水淨化一條水道，並回復該水道我方單位各 1 點生命（每回合 1 次）。</p>
+              </div>
+            </div>
+          `
+                : ''
+          }
           <div class="codex-grid">
             ${rewardCards
               .map((card) => {

@@ -222,6 +222,18 @@ export function executeEffects(state, effects, context, events) {
         events.push({ type: 'WATER_GAINED', amount: effect.value, source: 'card' });
         break;
       }
+      case 'drain_and_gain_water': {
+        const lane = effect.target === 'self_lane' ? context.lane : context.target?.lane;
+        if (!lane) throw new Error('drain_and_gain_water requires a target lane');
+        const prev = state.lanes[lane].waterLevel;
+        if (prev > 0) {
+          adjustWaterLevel(state, lane, effect.value ?? -1, events);
+          const gained = effect.gain ?? 1;
+          state.water += gained;
+          events.push({ type: 'WATER_GAINED', amount: gained, source: 'card' });
+        }
+        break;
+      }
       case 'damage_enemy_unit': {
         const target = context.target;
         if (target?.type !== 'enemy_unit') {
@@ -278,6 +290,26 @@ export function executeEffects(state, effects, context, events) {
         const unit = state.lanes[target.lane].enemySlots[target.slot];
         state.lanes[target.lane].enemySlots[target.slot] = null;
         state.lanes[destLane].enemySlots[target.slot] = unit;
+        if (unit.intent) {
+          if (
+            unit.intent.type === 'attack' ||
+            unit.intent.type === 'attack_and_heal_core' ||
+            unit.intent.type === 'guard' ||
+            unit.intent.type === 'summon' ||
+            unit.intent.type === 'raise_price'
+          ) {
+            unit.intent.targetLane = destLane;
+          }
+          if (unit.intent.type === 'attack' || unit.intent.type === 'attack_and_heal_core') {
+            const dryBonus = state.lanes[destLane].waterLevel === 0 ? 1 : 0;
+            const liveAtk = Math.max(0, (unit.atk || 0) + dryBonus);
+            unit.intent.value = liveAtk;
+            unit.intent.label =
+              unit.intent.type === 'attack'
+                ? `攻擊 ${liveAtk}`
+                : `攻擊 ${liveAtk}／回核 ${unit.intent.heal || 2}`;
+          }
+        }
         events.push({
           type: 'UNIT_MOVED',
           side: 'enemy',

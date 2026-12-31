@@ -78,7 +78,7 @@ const SOURCE_LABELS = {
   high_tide: '漲潮破局',
   pollution: '污染扣血',
   trickle: '涓流回血',
-  hero_skill: '英雄技能淨渠',
+  hero_skill: '英雄技能',
   spell: '法術效果',
   boss_split: '三刀分流',
   breach_charge: '決堤衝鋒',
@@ -144,7 +144,7 @@ function hasAnyPlayerAction(state) {
   return false;
 }
 
-function formatLogEvents(turn, events) {
+function formatLogEvents(turn, events, hero = { name: '沈清', skillName: '淨渠' }) {
   const lines = [];
   for (const ev of events) {
     switch (ev.type) {
@@ -175,7 +175,9 @@ function formatLogEvents(turn, events) {
         lines.push(`[第${turn}回] ${LANE_LABELS[ev.lane]} 水位變化：${ev.from} → ${ev.to}`);
         break;
       case 'HERO_SKILL_USED':
-        lines.push(`[第${turn}回] 沈清施放「淨渠」於 ${LANE_LABELS[ev.lane]}（花費 ${ev.cost} 水）`);
+        lines.push(
+          `[第${turn}回] ${hero.name}施放「${hero.skillName || '淨渠'}」於 ${LANE_LABELS[ev.lane]}（花費 ${ev.cost} 水）`
+        );
         break;
       case 'UNIT_ATTACKED':
         lines.push(`[第${turn}回] ${LANE_LABELS[ev.lane]} 我方單位攻擊 → 預估傷害 ${ev.damage}`);
@@ -207,11 +209,11 @@ function formatLogEvents(turn, events) {
         break;
       case 'HERO_DAMAGED':
         lines.push(
-          `[第${turn}回] 沈清受傷 -${ev.amount}（${SOURCE_LABELS[ev.source] || ev.source}），剩 ${ev.remainingHp} 血`
+          `[第${turn}回] ${hero.name}受傷 -${ev.amount}（${SOURCE_LABELS[ev.source] || ev.source}），剩 ${ev.remainingHp} 血`
         );
         break;
       case 'HERO_HEALED':
-        lines.push(`[第${turn}回] 沈清回復 +${ev.amount} 血，現 ${ev.remainingHp} 血`);
+        lines.push(`[第${turn}回] ${hero.name}回復 +${ev.amount} 血，現 ${ev.remainingHp} 血`);
         break;
       case 'LANE_POLLUTED':
         lines.push(`[第${turn}回] ${LANE_LABELS[ev.lane]} 遭到污染（水位效果失效，回合末扣我方 1 血）`);
@@ -340,7 +342,7 @@ export function mountBattleView(stageEl, initialState, onBattleEnd, onStateChang
           settings.fastEnemyTurn,
           (stepEvents, label) => {
             applyStepToDisplayState(displayState, stepEvents, finalState);
-            const stepLines = formatLogEvents(turnBefore, stepEvents);
+            const stepLines = formatLogEvents(turnBefore, stepEvents, state.hero);
             if (stepLines.length > 0) {
               battleLog.push(...stepLines);
             }
@@ -363,7 +365,7 @@ export function mountBattleView(stageEl, initialState, onBattleEnd, onStateChang
 
       state = finalState;
       hasTurnActions = true;
-      const newLines = formatLogEvents(turnBefore, res.events);
+      const newLines = formatLogEvents(turnBefore, res.events, state.hero);
       if (newLines.length > 0) {
         battleLog.push(...newLines);
       }
@@ -396,7 +398,7 @@ export function mountBattleView(stageEl, initialState, onBattleEnd, onStateChang
     }
     const skill = events.find((e) => e.type === 'HERO_SKILL_USED');
     if (skill) {
-      return `施放「淨渠」淨化 ${LANE_LABELS[skill.lane]}`;
+      return `施放「${state.hero.skillName || '淨渠'}」於 ${LANE_LABELS[skill.lane]}`;
     }
     const attacked = events.find((e) => e.type === 'UNIT_ATTACKED');
     if (attacked) {
@@ -504,7 +506,7 @@ export function mountBattleView(stageEl, initialState, onBattleEnd, onStateChang
             </div>
             <div class="entity-name">${state.hero.name}</div>
             <div class="hp-bar">生命：${state.hero.hp} / ${state.hero.maxHp}</div>
-            <div class="water-pool">水量：<span>${state.water}</span> / ${state.maxWater}</div>
+            <div class="water-pool">水量：<span>${state.water}</span> / ${Math.max(state.maxWater, state.water)}</div>
             <button
               class="btn hero-skill-btn ${canUseHeroSkill ? 'hero-skill-ready' : ''} ${selection?.mode === 'hero_skill' ? 'selected' : ''}"
               data-hero-skill
@@ -531,7 +533,8 @@ export function mountBattleView(stageEl, initialState, onBattleEnd, onStateChang
               const isLaneTargetable =
                 cardTargetMode === 'lane' ||
                 cardTargetMode === 'two_lanes' ||
-                selection?.mode === 'hero_skill';
+                selection?.mode === 'hero_skill' ||
+                (selection?.mode === 'rope_dest' && selection.validLanes.includes(lane));
               const isPickedFirstLane =
                 selection?.mode === 'card' && selection.pickedLanes?.includes(lane);
               return `
@@ -723,7 +726,7 @@ export function mountBattleView(stageEl, initialState, onBattleEnd, onStateChang
         title="右鍵或點 ⓘ 查看單位詳細說明"
       >
         <span class="inspect-mini-btn slot-inspect-btn" data-inspect-btn title="查看完整說明">ⓘ</span>
-        ${renderCardArtHtml({ id: unit.cardId, name: unit.name, faction: 'purifier' })}
+        ${renderCardArtHtml({ id: unit.cardId, name: unit.name, faction: unit.faction || state.hero?.faction || 'purifier' })}
         <div class="unit-name">${unit.name}</div>
         <div class="unit-stats">${unit.type === 'building' ? '建築' : `攻 ${effAtk}`} / 血 ${unit.hp}/${unit.maxHp}</div>
         <div class="unit-state">${unit.type === 'building' ? '建築物' : ready ? '可攻擊' : unit.hasAttacked ? '已攻擊' : effAtk <= 0 && !unit.summonedThisTurn ? '無攻擊力' : '整備中'}</div>
@@ -834,13 +837,29 @@ export function mountBattleView(stageEl, initialState, onBattleEnd, onStateChang
 
     stageEl.querySelector('[data-hero-skill]')?.addEventListener('click', () => {
       selection = selection?.mode === 'hero_skill' ? null : { mode: 'hero_skill' };
-      statusMsg = selection ? '請點選要施放「淨渠」的水道。' : '已取消選擇。';
+      statusMsg = selection
+        ? `請點選要施放「${state.hero.skillName || '淨渠'}」的水道。`
+        : '已取消選擇。';
       render();
     });
 
     function trySelectLane(lane) {
       if (selection?.mode === 'hero_skill') {
         handleAction({ type: 'USE_HERO_SKILL', lane });
+        return true;
+      }
+      if (selection?.mode === 'rope_dest') {
+        if (!selection.validLanes.includes(lane)) return false;
+        handleAction({
+          type: 'PLAY_CARD',
+          handIndex: selection.handIndex,
+          target: {
+            type: 'enemy_unit',
+            lane: selection.enemyLane,
+            slot: selection.enemySlot,
+            toLane: lane
+          }
+        });
         return true;
       }
       if (selection?.mode === 'card') {
@@ -977,6 +996,24 @@ export function mountBattleView(stageEl, initialState, onBattleEnd, onStateChang
         if (selection?.mode === 'card') {
           const card = state.hand[selection.handIndex];
           if (getCardTargetMode(card) === 'enemy_unit') {
+            if ((card.effects || []).some((ef) => ef.type === 'move_enemy_adjacent')) {
+              const idx = LANES.indexOf(lane);
+              const adj = [LANES[idx - 1], LANES[idx + 1]].filter(
+                (l) => l && !state.lanes[l].enemySlots[slot]
+              );
+              if (adj.length > 1) {
+                selection = {
+                  mode: 'rope_dest',
+                  handIndex: selection.handIndex,
+                  enemyLane: lane,
+                  enemySlot: slot,
+                  validLanes: adj
+                };
+                statusMsg = '請點選要將敵方單位移入的相鄰水道（北渠或南渠）。';
+                render();
+                return;
+              }
+            }
             handleAction({
               type: 'PLAY_CARD',
               handIndex: selection.handIndex,

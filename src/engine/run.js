@@ -111,60 +111,13 @@ export function isCardUnlocked(card, unlockProgress) {
 }
 
 export function buildStartingDeck(
-  seed,
+  _seed,
   starterDeck,
-  collectedCards = [],
-  cardCatalog = null,
-  faction = 'purifier'
+  _collectedCards = [],
+  _cardCatalog = null,
+  _faction = 'purifier'
 ) {
-  let filteredCollected = [...(collectedCards || [])];
-  if (Array.isArray(cardCatalog) && cardCatalog.length > 0) {
-    const allowed = new Set(
-      cardCatalog
-        .filter((c) => c.faction === faction || c.faction === 'neutral')
-        .map((c) => c.id)
-    );
-    filteredCollected = filteredCollected.filter((id) => allowed.has(id));
-  }
-  if (filteredCollected.length === 0) {
-    return [...starterDeck];
-  }
-  let rState = (seed ^ 0x517cc1b7) | 0;
-  const rand = () => {
-    const res = nextRandom(rState);
-    rState = res.nextState;
-    return res.value;
-  };
-  // Keep 7 core starter cards + draw 3 bonus cards from player's collected pool
-  const core7 =
-    faction === 'pirate'
-      ? [
-          'pirate_lackey',
-          'pirate_lackey',
-          'water_interceptor',
-          'water_interceptor',
-          'snatch_water_chant',
-          'cut_cable_blade',
-          'murky_wave'
-        ]
-      : [
-          'canal_apprentice',
-          'canal_apprentice',
-          'purifier_acolyte',
-          'divert_chant',
-          'divert_chant',
-          'clear_spring',
-          'water_curtain'
-        ];
-  const pool = filteredCollected;
-  const bonus = [];
-  for (let i = 0; i < 3; i++) {
-    const available = pool.filter((id) => !bonus.includes(id));
-    const pickFrom = available.length > 0 ? available : pool;
-    const picked = pickFrom[Math.floor(rand() * pickFrom.length)];
-    bonus.push(picked);
-  }
-  return [...core7, ...bonus];
+  return [...starterDeck];
 }
 
 export function createRun({

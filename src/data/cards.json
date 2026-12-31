@@ -656,8 +656,7 @@
       "hp": 3,
       "keywords": ["戰吼", "截流"],
       "effects": [
-        { "trigger": "battlecry", "type": "water_level", "target": "self_lane", "value": -1 },
-        { "trigger": "battlecry", "type": "gain_water", "value": 1 }
+        { "trigger": "battlecry", "type": "drain_and_gain_water", "target": "self_lane", "value": -1, "gain": 1 }
       ],
       "unlock_batch": null,
       "upgrade": { "atk": 3, "hp": 4 },
@@ -847,8 +846,7 @@
       "hp": 4,
       "keywords": ["建築卡", "截流"],
       "effects": [
-        { "trigger": "turn_start", "type": "water_level", "target": "self_lane", "value": -1 },
-        { "trigger": "turn_start", "type": "gain_water", "value": 1 }
+        { "trigger": "turn_start", "type": "drain_and_gain_water", "target": "self_lane", "value": -1, "gain": 1 }
       ],
       "unlock_batch": null,
       "upgrade": { "hp": 6 },

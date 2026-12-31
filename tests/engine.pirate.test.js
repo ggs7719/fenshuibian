@@ -14,17 +14,18 @@ const enemiesData = JSON.parse(readFileSync(new URL('../src/data/enemies.json', 
 const relicsData = JSON.parse(readFileSync(new URL('../src/data/relics.json', import.meta.url), 'utf8'));
 
 describe('Pirate class mechanics', () => {
-  it('creates pirate run with 22 maxHp and filters rewards to pirate + neutral', () => {
+  it('creates pirate run with 22 maxHp, exact starter deck even with collectedCards, and filters rewards', () => {
     const run = createRun({
       seed: 42,
       starterDeck: cardsData.pirateStarterDeck,
+      collectedCards: ['sunken_wreck', 'old_master_shen_yuan'],
       faction: 'pirate',
       cardCatalog: cardsData.cards
     });
     expect(run.faction).toBe('pirate');
     expect(run.heroHp).toBe(22);
     expect(run.heroMaxHp).toBe(22);
-    expect(run.deck.length).toBe(10);
+    expect(run.deck.map((d) => d.id)).toEqual(cardsData.pirateStarterDeck);
 
     const rewards = generateBattleRewards(run, false, cardsData.cards, relicsData.relics, {
       version: 1,

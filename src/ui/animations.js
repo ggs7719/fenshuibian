@@ -253,7 +253,7 @@ function describeStep(stepEvents) {
   }
   const heroHeal = stepEvents.find((e) => e.type === 'HERO_HEALED');
   if (heroHeal) {
-    return `💧 涓流滋養：沈清回復 +${heroHeal.amount} 血`;
+    return `💧 涓流滋養：英雄回復 +${heroHeal.amount} 血`;
   }
   return '';
 }

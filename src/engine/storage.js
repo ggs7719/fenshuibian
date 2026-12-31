@@ -155,7 +155,8 @@ export function loadSettings(storage) {
     version: STORAGE_VERSION,
     muted: false,
     fastEnemyTurn: false,
-    tutorialCompleted: false
+    tutorialCompleted: false,
+    selectedFaction: 'purifier'
   };
   const s = getStorage(storage);
   if (!s) return defaults;

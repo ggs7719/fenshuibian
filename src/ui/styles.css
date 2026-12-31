@@ -2978,6 +2978,42 @@ html:-webkit-full-screen #stage,
   border-color: #f0b27a;
 }
 
+.codex-hero-banner {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 16px;
+  margin-bottom: 12px;
+  border-radius: 10px;
+  border: 2px solid #8c7b62;
+  background: rgba(255, 250, 240, 0.92);
+}
+
+.codex-hero-banner.faction-pirate {
+  border-color: #b83227;
+  background: linear-gradient(135deg, rgba(156, 36, 29, 0.12), rgba(255, 248, 240, 0.95));
+}
+
+.codex-hero-avatar {
+  width: 68px;
+  height: 68px;
+  border-radius: 8px;
+  object-fit: cover;
+  flex-shrink: 0;
+  border: 2px solid #8c7b62;
+}
+
+.codex-hero-info h3 {
+  margin: 0 0 4px;
+  font-size: 17px;
+}
+
+.codex-hero-info p {
+  margin: 0;
+  font-size: 13px;
+  color: #4a4238;
+}
+
 .float-num.pollute {
   color: #f3e8ff;
   background: rgba(88, 28, 135, 0.92);
