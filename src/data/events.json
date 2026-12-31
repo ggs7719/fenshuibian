@@ -14,6 +14,11 @@
           "id": "explore_well",
           "label": "下井探查 → 50% 獲得隨機稀有卡，50% 損失 4 點生命",
           "costTickets": 0
+        },
+        {
+          "id": "leave_well",
+          "label": "繞道離開（無事發生）",
+          "costTickets": 0
         }
       ]
     },

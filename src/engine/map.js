@@ -91,10 +91,23 @@ export function generateMap(seed) {
         layers[li][col].next.push(layers[li + 1][nc].id);
       }
     }
-    // Guarantee every node on layer li+1 has at least 1 incoming edge
+    // Guarantee every node on layer li+1 has at least 1 incoming edge, and elite/shop nodes have >= 2
     for (let nc = 0; nc < 3; nc++) {
+      const nextNode = layers[li + 1][nc];
       if (incoming[nc] === 0) {
-        layers[li][nc].next.push(layers[li + 1][nc].id);
+        layers[li][nc].next.push(nextNode.id);
+        incoming[nc]++;
+      }
+      if ((nextNode.type === 'elite' || nextNode.type === 'shop') && incoming[nc] < 2) {
+        const adjCols = [nc - 1, nc + 1].filter((c) => c >= 0 && c <= 2);
+        for (const ac of adjCols) {
+          if (!layers[li][ac].next.includes(nextNode.id)) {
+            layers[li][ac].next.push(nextNode.id);
+            layers[li][ac].next.sort();
+            incoming[nc]++;
+            break;
+          }
+        }
       }
     }
   }

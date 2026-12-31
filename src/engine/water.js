@@ -132,6 +132,21 @@ export function damageEnemyCore(state, amount, events, source = 'combat') {
   if (state.enemyCore.hp <= 0) {
     state.result = 'victory';
     events.push({ type: 'BATTLE_ENDED', result: 'victory' });
+  } else if (state.enemyCore.hp <= 12) {
+    for (const l of LANES) {
+      for (const s of ['downstream', 'upstream']) {
+        const u = state.lanes[l].enemySlots[s];
+        if (u && u.enemyId === 'luo_sandao' && u.intent) {
+          if (u.intent.type === 'three_blade_split' && u.intent.unitDmg < 3) {
+            u.intent.unitDmg = 3;
+            u.intent.heroDmg = 2;
+            u.intent.label = '三刀分流 3/2 (狂暴)';
+          } else if (u.intent.type === 'breach_charge' && !u.intent.bonus) {
+            u.intent.bonus = 1;
+          }
+        }
+      }
+    }
   }
 }
 

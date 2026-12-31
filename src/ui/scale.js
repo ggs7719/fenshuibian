@@ -109,12 +109,15 @@ export function initStageScaling(stageEl) {
 
     const isTouch = window.matchMedia('(pointer: coarse)').matches;
     const isMobileLandscape = isTouch && w > h && h <= 640;
-    const stageH = BASE_H;
-    const stageW = isMobileLandscape
-      ? Math.max(BASE_W, Math.min(1680, Math.round(BASE_H * (w / h))))
-      : BASE_W;
+    const isPortrait = h > w && w <= 640;
+    const stageW = isPortrait
+      ? 600
+      : isMobileLandscape
+        ? Math.max(BASE_W, Math.min(1680, Math.round(BASE_H * (w / h))))
+        : BASE_W;
+    const stageH = isPortrait ? Math.max(820, Math.round(600 * (h / w))) : BASE_H;
 
-    stageEl.classList.remove('stage-portrait');
+    stageEl.classList.toggle('stage-portrait', isPortrait);
     stageEl.classList.toggle('stage-mobile-landscape', isMobileLandscape);
 
     stageEl.style.width = `${stageW}px`;

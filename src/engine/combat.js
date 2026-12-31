@@ -156,7 +156,15 @@ export function performAttack(state, attackerLane, attackerSlot, target, events)
     if (t.type === 'enemy_core') return true;
     return t.lane === target.lane && t.slot === target.slot;
   });
-  if (!isLegal) throw new Error('Illegal attack target');
+  if (!isLegal) {
+    if (
+      target?.type === 'enemy_core' &&
+      (laneObj.enemySlots.downstream || laneObj.enemySlots.upstream)
+    ) {
+      throw new Error('所在水道尚有敵方單位阻擋，須先擊破同水道敵人（或由空渠攻擊水閘）。');
+    }
+    throw new Error('只能攻擊同水道的敵方前排單位（空渠且無單位阻擋時才可攻擊水閘）。');
+  }
 
   const atk = getUnitEffectiveAtk(attacker, laneObj, state);
   attacker.hasAttacked = true;

@@ -35,10 +35,18 @@ const KEYWORD_TIPS = {
 const WATER_METER_TIP =
   '0 乾涸：敵攻 +1（逆流發動）｜1 涓流：敵攻後我方回復 1（不衰減）｜2 暢流：我方攻 +1、單位卡費 -1（不衰減）｜3 洪流：打敵前排 3（空渠核心 2），結算後降回 1';
 
-function getIntentTooltip(intent, targetLaneState) {
+function getIntentTooltip(intent, targetLaneState, unit = null) {
   if (!intent) return '';
-  const dryNote =
-    targetLaneState && targetLaneState.waterLevel === 0 ? '（含敵方乾涸 +1）' : '';
+  let dryNote = '';
+  if (targetLaneState && targetLaneState.waterLevel === 0) {
+    if (unit?.enemyId === 'drought_walker') {
+      dryNote = `（基礎 ${unit.atk} + 全域乾涸 +1 + 乾涸行者被動 +2 = ${intent.value}）`;
+    } else if (unit) {
+      dryNote = `（基礎 ${unit.atk} + 全域乾涸 +1 = ${intent.value}）`;
+    } else {
+      dryNote = '（含敵方乾涸 +1）';
+    }
+  }
   switch (intent.type) {
     case 'attack':
       return `攻擊 ${LANE_LABELS[intent.targetLane]} 我方前排（空渠則打英雄）造成 ${intent.value} 點傷害${dryNote}`;
@@ -587,15 +595,25 @@ export function mountBattleView(stageEl, initialState, onBattleEnd, onStateChang
                 : `<div class="core-art-wrap">${renderCardArtHtml({ id: 'enemy_sluice_gate', name: '敵方水閘', faction: 'pirate' })}</div>`
             }
             <div class="entity-name">${state.enemyCore.name}</div>
-            <div class="hp-bar enemy-hp">生命：${state.enemyCore.hp} / ${state.enemyCore.maxHp}</div>
-            <div class="hint-small">擊破水閘即獲勝；空渠時可直接攻擊水閘。</div>
+            <div class="hp-bar enemy-hp">水閘血量：${state.enemyCore.hp} / ${state.enemyCore.maxHp}</div>
+            <div class="hint-small">${
+              Object.values(state.lanes).some(
+                (l) =>
+                  l.enemySlots.downstream?.enemyId === 'luo_sandao' ||
+                  l.enemySlots.upstream?.enemyId === 'luo_sandao'
+              )
+                ? '擊破水閘即獲勝；中渠有羅三刀鎮守須先擊破，北／南空渠可直接打閘。'
+                : '擊破水閘即獲勝；空渠時可直接攻擊水閘。'
+            }</div>
             ${
               Object.values(state.lanes).some(
                 (l) =>
                   l.enemySlots.downstream?.enemyId === 'luo_sandao' ||
                   l.enemySlots.upstream?.enemyId === 'luo_sandao'
               )
-                ? '<div class="boss-rage-hint">水閘 ≤12 血時羅三刀狂暴（攻+1）</div>'
+                ? state.enemyCore.hp <= 12
+                  ? '<div class="boss-rage-hint active">🔥 狂暴生效中！三刀／決堤傷害 +1</div>'
+                  : '<div class="boss-rage-hint">水閘 ≤12 血時羅三刀狂暴（三刀／決堤傷 +1）</div>'
                 : ''
             }
           </aside>
@@ -774,7 +792,7 @@ export function mountBattleView(stageEl, initialState, onBattleEnd, onStateChang
       : '';
 
     const enemyArtId = unit.enemyId === 'luo_sandao' ? '../boss_luosandao' : unit.enemyId;
-    const tipText = getIntentTooltip(displayIntent, targetLaneObj);
+    const tipText = getIntentTooltip(displayIntent, targetLaneObj, unit);
     return `
       <div
         class="slot unit enemy-unit ${isAttackTarget || isSpellTarget ? 'targetable' : ''}"

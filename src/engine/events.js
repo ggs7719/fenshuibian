@@ -45,6 +45,8 @@ export function resolveEventOption(runState, eventId, optionId, { cardCatalog, u
         heroDied = runState.heroHp <= 0;
         message = '井壁坍塌！損失 4 點生命。';
       }
+    } else if (optionId === 'leave_well') {
+      message = '你繞過枯井繼續前進。';
     }
   } else if (eventId === 'merchant_cart') {
     if (optionId === 'buy_water') {

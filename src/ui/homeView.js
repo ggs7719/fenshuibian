@@ -1,4 +1,6 @@
 import {
+  UNLOCK_BATCH_LABELS,
+  isCardUnlocked,
   loadEndlessState,
   loadSettings,
   saveSettings
@@ -15,6 +17,7 @@ export function mountHomeView(
     profilesData,
     unlockProgress,
     relicCatalog = [],
+    cardCatalog = [],
     rewardCardCount = 48,
     muted,
     onToggleMute,
@@ -36,13 +39,17 @@ export function mountHomeView(
   const activeProfile =
     profilesData?.profiles?.find((p) => p.id === profilesData.activeId) || { label: '旅人一號' };
   const collectedCount = (unlockProgress?.collectedCards || []).length;
+  const unlockedCount = cardCatalog.filter(
+    (c) => c.rarity !== 'starter' && isCardUnlocked(c, unlockProgress)
+  ).length;
   const collectedRelics = unlockProgress?.collectedRelics || [];
   const collectedRelicSet = new Set(collectedRelics);
   const savedEndless = loadEndlessState();
   const stats = unlockProgress?.stats || { runs: 0, wins: 0, bestLayer: 0, endlessBestLayer: 0 };
 
   let modalMode = null; // 'settings' | 'profiles' | 'backup' | 'share' | 'endless' | 'confirm_new_run' | null
-  let selectedFaction = loadSettings().selectedFaction || 'purifier';
+  let selectedFaction =
+    savedSnapshot?.runState?.faction || loadSettings().selectedFaction || 'purifier';
   let backupMsg = '';
   let shareMsg = '';
   let customSeed = '';
@@ -77,7 +84,7 @@ export function mountHomeView(
         <div class="home-top-utils">
           <div class="home-left-utils">
             <span class="home-version" data-version-slot="1" style="${appVersion ? '' : 'display:none;'}">${appVersion || ''}</span>
-            <span class="profile-chip">旅人：<strong>${activeProfile.label}</strong>（最高第 ${stats.bestLayer} 層・已收錄 ${collectedCount}/${rewardCardCount} 卡・${collectedRelics.length}/${relicCatalog.length || 12} 遺物）</span>
+            <span class="profile-chip" title="已解鎖＝可於獎勵與商店出現；已收錄＝曾於對局取得並存入圖鑑">旅人：<strong>${activeProfile.label}</strong>（最高第 ${stats.bestLayer} 層・已解鎖 ${unlockedCount}/${rewardCardCount}・已收錄 ${collectedCount}/${rewardCardCount} 卡・${collectedRelics.length}/${relicCatalog.length || 12} 遺物）</span>
           </div>
           <div class="home-right-utils">
             <button class="btn" id="btn-open-settings">設定</button>

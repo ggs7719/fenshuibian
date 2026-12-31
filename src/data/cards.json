@@ -661,7 +661,7 @@
       "unlock_batch": null,
       "upgrade": { "atk": 3, "hp": 4 },
       "art": "assets/cards/pirate-jieliushou.webp",
-      "text": "戰吼：所在水道水位 -1，獲得 1 點水量"
+      "text": "戰吼：所在水道水位 -1；若因此降低水位，獲得 1 點水量"
     },
     {
       "id": "snatch_water_chant",
@@ -851,7 +851,7 @@
       "unlock_batch": null,
       "upgrade": { "hp": 6 },
       "art": "assets/cards/pirate-chenchuancanhai.webp",
-      "text": "每回合開始：所在水道水位 -1，獲得 1 點水量"
+      "text": "每回合開始：所在水道水位 -1；若因此降低水位，獲得 1 點水量"
     },
     {
       "id": "intercept_first_mate",

@@ -92,6 +92,7 @@ function showHome() {
     profilesData,
     unlockProgress,
     relicCatalog: relicsData.relics,
+    cardCatalog: cardsData.cards,
     rewardCardCount: cardsData.cards.filter((c) => c.rarity !== 'starter').length,
     muted: settings.muted,
     onToggleMute: () => {
