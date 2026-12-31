@@ -37,6 +37,7 @@ export function mountHomeView(
   const stats = unlockProgress?.stats || { runs: 0, wins: 0, bestLayer: 0, endlessBestLayer: 0 };
 
   let modalMode = null; // 'settings' | 'profiles' | 'backup' | 'share' | 'endless' | null
+  let selectedFaction = 'purifier';
   let backupMsg = '';
   let shareMsg = '';
   let customSeed = '';
@@ -85,14 +86,14 @@ export function mountHomeView(
         </div>
 
         <div class="faction-row">
-          <div class="faction-card active">
+          <div class="faction-card ${selectedFaction === 'purifier' ? 'active' : ''}" data-select-faction="purifier" role="button" tabindex="0">
             <img class="faction-portrait" src="./assets/hero_shenqing.webp" alt="淨水師・沈清" />
             <h3>淨水師・沈清</h3>
             <p>維持水位、淨化污染、中後期發力。起始生命 20。</p>
             ${
-              collectedCount > 0
-                ? `<span class="tag-collected-hint">新局起始牌組將隨機抽入 ${Math.min(3, collectedCount)} 張已收錄卡</span>`
-                : '<span class="tag-ready">可遊玩</span>'
+              selectedFaction === 'purifier'
+                ? '<span class="tag-ready">已選擇</span>'
+                : '<span class="tag-collected-hint">點擊切換</span>'
             }
           </div>
 
@@ -103,11 +104,17 @@ export function mountHomeView(
             <span class="tag-locked">正式版開放</span>
           </div>
 
-          <div class="faction-card locked faction-pirate">
-            <div class="faction-emblem locked-silhouette pirate-emblem">盜</div>
-            <h3>海盜</h3>
-            <p>截流搶水、速攻突襲</p>
-            <span class="tag-locked">正式版開放</span>
+          <div class="faction-card faction-pirate ${selectedFaction === 'pirate' ? 'active pirate-active' : ''}" data-select-faction="pirate" role="button" tabindex="0">
+            <div class="faction-emblem pirate-emblem pirate-playable-emblem">
+              <svg viewBox="0 0 36 36" width="36" height="36" aria-hidden="true"><path d="M8 30 V6 M8 7 L28 11 L22 16 L28 21 L8 22" fill="rgba(255,235,220,0.22)" stroke="#fff5eb" stroke-width="2.2" stroke-linejoin="round"/></svg>
+            </div>
+            <h3>海盜・江小魚</h3>
+            <p>截流搶水、速攻突襲、雙刀斬擊。起始生命 22。</p>
+            ${
+              selectedFaction === 'pirate'
+                ? '<span class="tag-ready">已選擇</span>'
+                : '<span class="tag-collected-hint">可遊玩（點擊選擇）</span>'
+            }
           </div>
         </div>
 
@@ -405,11 +412,18 @@ export function mountHomeView(
       return seed;
     }
 
+    stageEl.querySelectorAll('[data-select-faction]').forEach((cardEl) => {
+      cardEl.addEventListener('click', () => {
+        selectedFaction = cardEl.dataset.selectFaction;
+        render();
+      });
+    });
+
     stageEl.querySelector('#btn-start-run').addEventListener('click', () => {
       if (window.matchMedia('(pointer: coarse)').matches) {
         tryEnterFullscreen();
       }
-      onStartRun(parseSeedInput());
+      onStartRun(parseSeedInput(), selectedFaction);
     });
 
     stageEl.querySelector('#btn-start-endless')?.addEventListener('click', () => {
@@ -438,14 +452,20 @@ export function mountHomeView(
         tryEnterFullscreen();
       }
       modalMode = null;
-      onStartEndless(parseSeedInput(), [...selectedEndlessRelics], { reset: false });
+      onStartEndless(parseSeedInput(), [...selectedEndlessRelics], {
+        reset: false,
+        faction: selectedFaction
+      });
     });
     stageEl.querySelector('#btn-reset-endless')?.addEventListener('click', () => {
       if (window.matchMedia('(pointer: coarse)').matches) {
         tryEnterFullscreen();
       }
       modalMode = null;
-      onStartEndless(parseSeedInput(), [...selectedEndlessRelics], { reset: true });
+      onStartEndless(parseSeedInput(), [...selectedEndlessRelics], {
+        reset: true,
+        faction: selectedFaction
+      });
     });
 
     stageEl.querySelector('#btn-open-codex').addEventListener('click', onOpenCodex);

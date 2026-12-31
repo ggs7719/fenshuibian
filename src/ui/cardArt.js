@@ -84,6 +84,14 @@ export function renderRarityGemHtml(rarity) {
 export function renderCardArtHtml(card) {
   const id = card.id;
   if (!PAINTED_IDS.has(id)) {
+    if (card.faction === 'pirate') {
+      return `
+        <div class="card-art-box faction-pirate pirate-placeholder">
+          <div class="pirate-placeholder-flag" aria-hidden="true">⚔</div>
+          <div class="pirate-placeholder-name">${card.name}</div>
+        </div>
+      `;
+    }
     return `
       <div class="card-art-box faction-${card.faction || 'neutral'}">
         ${renderInkSvgArt(id, card.name)}

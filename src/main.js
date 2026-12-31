@@ -131,18 +131,23 @@ function showHome() {
       clearRunSnapshot();
       showHome();
     },
-    onStartRun: (seed) => {
+    onStartRun: (seed, faction = 'purifier') => {
       soundManager.playPaper();
       const progress = loadUnlockProgress();
+      const starterDeck =
+        faction === 'pirate' ? cardsData.pirateStarterDeck : cardsData.starterDeck;
       currentRun = createRun({
         seed,
-        starterDeck: cardsData.starterDeck,
-        collectedCards: progress.collectedCards
+        starterDeck,
+        collectedCards: progress.collectedCards,
+        faction,
+        cardCatalog: cardsData.cards
       });
       showMap();
     },
     onStartEndless: (seed, startingRelicIds, options = {}) => {
       soundManager.playPaper();
+      const faction = options.faction || 'purifier';
       if (!options.reset) {
         try {
           const savedEndless = loadEndlessState();
@@ -173,11 +178,15 @@ function showHome() {
         clearEndlessState();
       }
       const progress = loadUnlockProgress();
+      const starterDeck =
+        faction === 'pirate' ? cardsData.pirateStarterDeck : cardsData.starterDeck;
       currentRun = createEndlessRun({
         seed,
-        starterDeck: cardsData.starterDeck,
+        starterDeck,
         collectedCards: progress.collectedCards,
-        startingRelicIds
+        startingRelicIds,
+        faction,
+        cardCatalog: cardsData.cards
       });
       saveEndlessState(currentRun);
       showMap();
@@ -409,6 +418,7 @@ function launchBattle({ layer, col, encounter, isElite = false, isBoss = false, 
     encounter: scaledEncounter,
     cardCatalog: cardsData.cards,
     enemyCatalog: enemiesData.enemies,
+    faction: currentRun.faction || 'purifier',
     heroHp: currentRun.heroHp,
     heroMaxHp: currentRun.heroMaxHp,
     relics: currentRun.relics,

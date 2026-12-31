@@ -100,7 +100,7 @@ export function mountMapView(stageEl, runState, relicCatalog, onSelectNode, onEd
       ${getStageAmbientHtml()}
       <header class="screen-header map-header">
         <div class="run-stats">
-          <span class="stat-pill"><strong>沈清</strong> 生命 ${runState.heroHp}/${runState.heroMaxHp}</span>
+          <span class="stat-pill"><strong>${runState.faction === 'pirate' ? '江小魚' : '沈清'}</strong> 生命 ${runState.heroHp}/${runState.heroMaxHp}</span>
           <span class="stat-pill">水票：<strong>${runState.tickets}</strong></span>
           <span class="stat-pill">牌組：<strong>${runState.deck.length}</strong> 張</span>
           <span class="stat-pill">${

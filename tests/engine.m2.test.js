@@ -18,13 +18,14 @@ import {
 describe('分水汴 Engine - Milestone 2 Card Pool, Relics, Map & Unlocks', () => {
   it('has exact 30 reward cards (18 purifier + 12 neutral), 12 relics, and 8 common enemies', () => {
     const rewardCards = cardsData.cards.filter((c) => c.rarity !== 'starter');
-    expect(rewardCards).toHaveLength(30);
+    expect(rewardCards).toHaveLength(48);
     expect(rewardCards.filter((c) => c.faction === 'purifier')).toHaveLength(18);
+    expect(rewardCards.filter((c) => c.faction === 'pirate')).toHaveLength(18);
     expect(rewardCards.filter((c) => c.faction === 'neutral')).toHaveLength(12);
-    expect(rewardCards.filter((c) => c.unlock_batch === null)).toHaveLength(18);
-    expect(rewardCards.filter((c) => c.unlock_batch === 'U1')).toHaveLength(4);
-    expect(rewardCards.filter((c) => c.unlock_batch === 'U2')).toHaveLength(4);
-    expect(rewardCards.filter((c) => c.unlock_batch === 'U3')).toHaveLength(4);
+    expect(rewardCards.filter((c) => c.unlock_batch === null)).toHaveLength(29);
+    expect(rewardCards.filter((c) => c.unlock_batch === 'U1')).toHaveLength(6);
+    expect(rewardCards.filter((c) => c.unlock_batch === 'U2')).toHaveLength(7);
+    expect(rewardCards.filter((c) => c.unlock_batch === 'U3')).toHaveLength(6);
     expect(relicsData.relics).toHaveLength(12);
     const commonEnemies = enemiesData.enemies.filter(
       (e) => !['abacus_liu', 'wave_turner', 'luo_sandao'].includes(e.id)
@@ -173,11 +174,11 @@ describe('分水汴 Engine - Milestone 2 Card Pool, Relics, Map & Unlocks', () =
     };
 
     const u1 = unlockBatch('U1', cardsData.cards, storage);
-    expect(u1.unlockedNow).toHaveLength(4);
+    expect(u1.unlockedNow).toHaveLength(6);
     const u2 = unlockBatch('U2', cardsData.cards, storage);
-    expect(u2.unlockedNow).toHaveLength(4);
+    expect(u2.unlockedNow).toHaveLength(7);
     const u3 = unlockBatch('U3', cardsData.cards, storage);
-    expect(u3.unlockedNow).toHaveLength(4);
+    expect(u3.unlockedNow).toHaveLength(6);
 
     // Repeat unlock returns empty
     expect(unlockBatch('U1', cardsData.cards, storage).unlockedNow).toHaveLength(0);

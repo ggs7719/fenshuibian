@@ -19,7 +19,7 @@ const cardsData = JSON.parse(readFileSync(new URL('../src/data/cards.json', impo
 const enemiesData = JSON.parse(readFileSync(new URL('../src/data/enemies.json', import.meta.url), 'utf8'));
 const relicsData = JSON.parse(readFileSync(new URL('../src/data/relics.json', import.meta.url), 'utf8'));
 
-const SEEDS = [42, 1, 7, 99, 123, 2026, 555, 888];
+const SEEDS = Array.from({ length: 100 }, (_, i) => 1000 + i * 37);
 const UNLOCK_PROGRESS = { version: 1, batches: [] };
 
 function scoreCardReward(c) {
@@ -57,15 +57,24 @@ function playBattleWithStrategy(battleState, strategy) {
   while (!state.result && guard < 40) {
     guard++;
 
-    // 1. Cleanse polluted lanes with friendly units if hero skill affordable
+    // 1. Hero skill
     if (!state.hero.skillUsedThisTurn && state.water >= getHeroSkillCost(state)) {
-      const pollutedWithUnit = LANES.find(
-        (l) =>
-          state.lanes[l].polluted &&
-          (state.lanes[l].playerSlots.downstream || state.lanes[l].playerSlots.upstream)
-      );
-      if (pollutedWithUnit) {
-        state = dispatch(state, { type: 'USE_HERO_SKILL', lane: pollutedWithUnit }).state;
+      if (state.hero.faction === 'pirate') {
+        const dryCandidate =
+          LANES.find((l) => state.lanes[l].waterLevel === 1) ||
+          LANES.find((l) => state.lanes[l].waterLevel > 0);
+        if (dryCandidate) {
+          state = dispatch(state, { type: 'USE_HERO_SKILL', lane: dryCandidate }).state;
+        }
+      } else {
+        const pollutedWithUnit = LANES.find(
+          (l) =>
+            state.lanes[l].polluted &&
+            (state.lanes[l].playerSlots.downstream || state.lanes[l].playerSlots.upstream)
+        );
+        if (pollutedWithUnit) {
+          state = dispatch(state, { type: 'USE_HERO_SKILL', lane: pollutedWithUnit }).state;
+        }
       }
     }
 
@@ -146,12 +155,29 @@ function playBattleWithStrategy(battleState, strategy) {
             if (state.hero.hp >= state.hero.maxHp) continue;
             target = { type: 'hero' };
           } else if (eff?.target === 'enemy_unit') {
-            const eLane = LANES.find(
-              (l) => state.lanes[l].enemySlots.downstream || state.lanes[l].enemySlots.upstream
-            );
-            if (!eLane) continue;
-            const eSlot = state.lanes[eLane].enemySlots.downstream ? 'downstream' : 'upstream';
-            target = { type: 'enemy_unit', lane: eLane, slot: eSlot };
+            if (eff.type === 'move_enemy_adjacent') {
+              let foundTarget = null;
+              for (let li = 0; li < LANES.length && !foundTarget; li++) {
+                const eLane = LANES[li];
+                for (const eSlot of ['downstream', 'upstream']) {
+                  if (!state.lanes[eLane].enemySlots[eSlot]) continue;
+                  const adj = [LANES[li - 1], LANES[li + 1]].filter(Boolean);
+                  if (adj.some((al) => !state.lanes[al].enemySlots[eSlot])) {
+                    foundTarget = { type: 'enemy_unit', lane: eLane, slot: eSlot };
+                    break;
+                  }
+                }
+              }
+              if (!foundTarget) continue;
+              target = foundTarget;
+            } else {
+              const eLane = LANES.find(
+                (l) => state.lanes[l].enemySlots.downstream || state.lanes[l].enemySlots.upstream
+              );
+              if (!eLane) continue;
+              const eSlot = state.lanes[eLane].enemySlots.downstream ? 'downstream' : 'upstream';
+              target = { type: 'enemy_unit', lane: eLane, slot: eSlot };
+            }
           } else if (eff?.type === 'water_level_two_lanes') {
             target = { lanes: ['north', 'mid'] };
           }
@@ -187,10 +213,18 @@ function playBattleWithStrategy(battleState, strategy) {
   };
 }
 
-function simulateRun(seed, strategy) {
-  const run = createRun({ seed, starterDeck: cardsData.starterDeck });
+function simulateRun(seed, strategy, faction = 'purifier') {
+  const starterDeck =
+    faction === 'pirate' ? cardsData.pirateStarterDeck : cardsData.starterDeck;
+  const run = createRun({
+    seed,
+    starterDeck,
+    faction,
+    cardCatalog: cardsData.cards
+  });
   const turnCounts = [];
   let outcome = 'defeat';
+  let won = false;
 
   for (let layerIdx = 0; layerIdx < 10; layerIdx++) {
     const layerNodes = run.map[layerIdx];
@@ -225,6 +259,7 @@ function simulateRun(seed, strategy) {
         encounter,
         cardCatalog: cardsData.cards,
         enemyCatalog: enemiesData.enemies,
+        faction,
         heroHp: run.heroHp,
         heroMaxHp: run.heroMaxHp,
         relics: run.relics,
@@ -240,6 +275,7 @@ function simulateRun(seed, strategy) {
       run.heroHp = battleRes.heroHp;
       if (isBoss) {
         outcome = '通關勝利';
+        won = true;
         break;
       }
       applyPostBattleRecovery(run, 2);
@@ -262,24 +298,27 @@ function simulateRun(seed, strategy) {
   return {
     seed,
     strategy,
+    faction,
     layer: run.currentLayer,
+    won,
     outcome,
     turns: turnCounts
   };
 }
 
-for (const strategy of ['no_divert', 'prioritize_divert']) {
-  console.log(`\n=== Strategy: ${strategy} ===`);
+function runCohort(label, faction, strategy) {
+  let wins = 0;
   let reachL8 = 0;
-  let reachBoss = 0;
   let maxTurns = 0;
   let totalTurns = 0;
   let battleCount = 0;
+  const deathLayers = {};
 
   for (const seed of SEEDS) {
-    const r = simulateRun(seed, strategy);
+    const r = simulateRun(seed, strategy, faction);
+    if (r.won) wins++;
+    else deathLayers[`L${r.layer}`] = (deathLayers[`L${r.layer}`] || 0) + 1;
     if (r.layer >= 8) reachL8++;
-    if (r.layer === 10) reachBoss++;
     for (const t of r.turns) {
       const m = t.match(/:(\d+)回/);
       if (m) {
@@ -289,9 +328,18 @@ for (const strategy of ['no_divert', 'prioritize_divert']) {
         battleCount++;
       }
     }
-    console.log(`Seed ${seed} | L${r.layer} | ${r.outcome} | ${r.turns.join(', ')}`);
   }
+  const winRate = (wins / SEEDS.length) * 100;
+  const avgTurns = totalTurns / Math.max(1, battleCount);
+  console.log(`\n=== ${label} (${SEEDS.length} runs) ===`);
   console.log(
-    `Summary -> L8+: ${reachL8}/8 | Boss: ${reachBoss}/8 | Avg turns: ${(totalTurns / Math.max(1, battleCount)).toFixed(2)} | Max turns: ${maxTurns}`
+    `通關率: ${winRate.toFixed(1)}% (${wins}/${SEEDS.length}) | 到達 L8+: ${reachL8}/${SEEDS.length} | 平均回合: ${avgTurns.toFixed(2)} | 最大回合: ${maxTurns}`
   );
+  console.log('死亡節點分布:', deathLayers);
+  return { winRate, avgTurns, deathLayers };
 }
+
+const purifierRes = runCohort('淨水師 (prioritize_divert)', 'purifier', 'prioritize_divert');
+const pirateRes = runCohort('海盜 (pirate_aggro)', 'pirate', 'pirate_aggro');
+const gap = Math.abs(pirateRes.winRate - purifierRes.winRate);
+console.log(`\n職業通關率差距: ${gap.toFixed(1)} 個百分點${gap > 15 ? ' [⚠ 超過 15 個百分點！]' : ' [OK ≤ 15pp]'}`);

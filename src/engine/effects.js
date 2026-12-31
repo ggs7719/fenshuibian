@@ -4,6 +4,7 @@ import {
   MAX_HAND_SIZE,
   adjustWaterLevel,
   cleanseLane,
+  damageEnemyCore,
   damageUnit,
   setWaterLevel
 } from './water.js';
@@ -213,6 +214,135 @@ export function executeEffects(state, effects, context, events) {
         if (allWet && context.unit) {
           context.unit.atk += effect.atk;
           context.unit.tempHaste = true;
+        }
+        break;
+      }
+      case 'gain_water': {
+        state.water += effect.value;
+        events.push({ type: 'WATER_GAINED', amount: effect.value, source: 'card' });
+        break;
+      }
+      case 'damage_enemy_unit': {
+        const target = context.target;
+        if (target?.type !== 'enemy_unit') {
+          throw new Error('damage_enemy_unit requires an enemy_unit target');
+        }
+        damageUnit(state, 'enemy', target.lane, target.slot, effect.value, events, 'spell');
+        break;
+      }
+      case 'temp_atk_lane_friendly': {
+        const lane = context.target?.lane || context.lane;
+        if (!lane) throw new Error('temp_atk_lane_friendly requires a target lane');
+        for (const s of ['downstream', 'upstream']) {
+          const u = state.lanes[lane].playerSlots[s];
+          if (u) u.tempAtkBonus = (u.tempAtkBonus || 0) + effect.value;
+        }
+        break;
+      }
+      case 'damage_lane_enemies': {
+        const lane = context.target?.lane || context.lane;
+        if (!lane) throw new Error('damage_lane_enemies requires a target lane');
+        for (const s of ['downstream', 'upstream']) {
+          if (state.lanes[lane].enemySlots[s]) {
+            damageUnit(state, 'enemy', lane, s, effect.value, events, 'spell');
+          }
+        }
+        break;
+      }
+      case 'damage_all_enemies': {
+        for (const l of LANES) {
+          for (const s of ['downstream', 'upstream']) {
+            if (state.lanes[l].enemySlots[s]) {
+              damageUnit(state, 'enemy', l, s, effect.value, events, 'spell');
+            }
+          }
+        }
+        break;
+      }
+      case 'damage_core': {
+        damageEnemyCore(state, effect.value, events, 'card');
+        break;
+      }
+      case 'move_enemy_adjacent': {
+        const target = context.target;
+        if (target?.type !== 'enemy_unit') {
+          throw new Error('move_enemy_adjacent requires an enemy_unit target');
+        }
+        const idx = LANES.indexOf(target.lane);
+        const adj = [LANES[idx - 1], LANES[idx + 1]].filter(
+          (l) => l && !state.lanes[l].enemySlots[target.slot]
+        );
+        if (adj.length === 0) throw new Error('相鄰水道相同位置皆已被佔據');
+        const destLane =
+          target.toLane && adj.includes(target.toLane) ? target.toLane : adj[0];
+        const unit = state.lanes[target.lane].enemySlots[target.slot];
+        state.lanes[target.lane].enemySlots[target.slot] = null;
+        state.lanes[destLane].enemySlots[target.slot] = unit;
+        events.push({
+          type: 'UNIT_MOVED',
+          side: 'enemy',
+          fromLane: target.lane,
+          fromSlot: target.slot,
+          toLane: destLane,
+          toSlot: target.slot,
+          unitId: unit.instanceId
+        });
+        break;
+      }
+      case 'drain_to_zero_gain_water': {
+        const lane = context.target?.lane || context.lane;
+        if (!lane) throw new Error('drain_to_zero_gain_water requires a target lane');
+        const prev = state.lanes[lane].waterLevel;
+        if (prev > 0) {
+          setWaterLevel(state, lane, 0, events);
+          state.water += prev;
+          events.push({ type: 'WATER_GAINED', amount: prev, source: 'card' });
+        }
+        break;
+      }
+      case 'drain_to_zero_damage_lane': {
+        const lane = context.target?.lane || context.lane;
+        if (!lane) throw new Error('drain_to_zero_damage_lane requires a target lane');
+        const prev = state.lanes[lane].waterLevel;
+        if (prev > 0) {
+          setWaterLevel(state, lane, 0, events);
+        }
+        const dmg = prev + (effect.base || 0);
+        for (const s of ['downstream', 'upstream']) {
+          if (state.lanes[lane].enemySlots[s]) {
+            damageUnit(state, 'enemy', lane, s, dmg, events, 'spell');
+          }
+        }
+        break;
+      }
+      case 'free_intercept': {
+        state.freeInterceptLeft = (state.freeInterceptLeft || 0) + effect.value;
+        events.push({ type: 'FREE_INTERCEPT_GRANTED', amount: effect.value });
+        break;
+      }
+      case 'destroy_enemy_building': {
+        for (const l of LANES) {
+          for (const s of ['downstream', 'upstream']) {
+            const enemy = state.lanes[l].enemySlots[s];
+            if (enemy && enemy.type === 'building') {
+              damageUnit(state, 'enemy', l, s, enemy.hp + 99, events, 'battlecry');
+              return;
+            }
+          }
+        }
+        break;
+      }
+      case 'all_lanes_drain_draw_on_dry': {
+        let dryCount = 0;
+        for (const l of LANES) {
+          const prev = state.lanes[l].waterLevel;
+          adjustWaterLevel(state, l, -1, events);
+          if (prev > 0 && state.lanes[l].waterLevel === 0) {
+            dryCount += 1;
+          }
+        }
+        if (dryCount > 0) {
+          drawCards(state, dryCount * effect.value, events);
         }
         break;
       }

@@ -2919,6 +2919,65 @@ html:-webkit-full-screen #stage,
   z-index: 22;
 }
 
+.faction-card[data-select-faction] {
+  cursor: pointer;
+}
+
+.faction-card.pirate-active {
+  border-color: #b83227;
+  box-shadow: 0 0 0 3px rgba(184, 50, 39, 0.25), 0 8px 20px rgba(184, 50, 39, 0.2);
+}
+
+.pirate-playable-emblem {
+  background: linear-gradient(135deg, #8e1e1a 0%, #c93b2b 100%) !important;
+  color: #fff5eb !important;
+  border: 2px solid #f0b27a;
+}
+
+.pirate-placeholder {
+  background: linear-gradient(145deg, #9c241d 0%, #c93b2b 55%, #7a1812 100%) !important;
+  color: #fff8eb;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  text-align: center;
+  padding: 4px;
+  border: 1.5px solid #f0b27a;
+}
+
+.pirate-placeholder-flag {
+  font-size: 16px;
+  opacity: 0.9;
+}
+
+.pirate-placeholder-name {
+  font-size: 12px;
+  font-weight: bold;
+  line-height: 1.15;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55);
+}
+
+.pirate-hero-emblem {
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(145deg, #8e1e1a 0%, #c93b2b 100%);
+  color: #fff5eb;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  font-weight: bold;
+  font-size: 13px;
+}
+
+.hero-pirate .hero-skill-btn.hero-skill-ready {
+  background: linear-gradient(135deg, #a82820 0%, #d44234 100%);
+  border-color: #f0b27a;
+}
+
 .float-num.pollute {
   color: #f3e8ff;
   background: rgba(88, 28, 135, 0.92);

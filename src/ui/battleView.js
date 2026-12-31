@@ -493,10 +493,14 @@ export function mountBattleView(stageEl, initialState, onBattleEnd, onStateChang
         }
 
         <div class="arena">
-          <aside class="side-panel hero-panel ${isHeroTargetable ? 'targetable' : ''}" data-hero-target>
+          <aside class="side-panel hero-panel ${state.hero.faction === 'pirate' ? 'hero-pirate' : ''} ${isHeroTargetable ? 'targetable' : ''}" data-hero-target>
             <div class="panel-label">我方水庫（英雄）</div>
             <div class="portrait-frame">
-              <img class="hero-portrait" src="./assets/hero_shenqing.webp" alt="${state.hero.name}" />
+              ${
+                state.hero.faction === 'pirate'
+                  ? '<div class="pirate-hero-emblem" title="水上漂・江小魚"><svg viewBox="0 0 48 48" width="44" height="44" aria-hidden="true"><path d="M12 40 V8 M12 9 L38 14 L30 21 L38 28 L12 29" fill="rgba(255,235,220,0.22)" stroke="#fff5eb" stroke-width="2.5" stroke-linejoin="round"/></svg><span>江小魚</span></div>'
+                  : `<img class="hero-portrait" src="./assets/hero_shenqing.webp" alt="${state.hero.name}" />`
+              }
             </div>
             <div class="entity-name">${state.hero.name}</div>
             <div class="hp-bar">生命：${state.hero.hp} / ${state.hero.maxHp}</div>
@@ -506,9 +510,13 @@ export function mountBattleView(stageEl, initialState, onBattleEnd, onStateChang
               data-hero-skill
               ${!canUseHeroSkill ? 'disabled' : ''}
             >
-              淨渠 (${heroSkillCost}水)${state.hero.skillUsedThisTurn ? ' [已用]' : ''}
+              ${state.hero.faction === 'pirate' ? '截流' : '淨渠'} (${heroSkillCost}水)${state.hero.skillUsedThisTurn ? ' [已用]' : ''}
             </button>
-            <div class="hint-small">淨化一條水道並回復該渠我方單位 1 血</div>
+            <div class="hint-small">${
+              state.hero.faction === 'pirate'
+                ? '指定水道水位 -1；若因此乾涸對敵水閘造成 1 傷'
+                : '淨化一條水道並回復該渠我方單位 1 血'
+            }</div>
             <div class="water-legend-mini">
               <div><strong>0 乾涸</strong>：敵攻 +1</div>
               <div><strong>1 涓流</strong>：敵攻後回1</div>
@@ -664,7 +672,7 @@ export function mountBattleView(stageEl, initialState, onBattleEnd, onStateChang
           <div class="overlay">
             <div class="modal">
               <h2>${state.result === 'victory' ? '戰鬥勝利！' : '戰鬥失敗'}</h2>
-              <p>${state.result === 'victory' ? '成功擊破敵方水閘。' : '沈清生命歸零。'}</p>
+              <p>${state.result === 'victory' ? '成功擊破敵方水閘。' : `${state.hero.name}生命歸零。`}</p>
               <button class="btn primary" data-battle-continue>${state.result === 'victory' ? '領取獎勵' : '返回主畫面'}</button>
             </div>
           </div>
@@ -705,7 +713,7 @@ export function mountBattleView(stageEl, initialState, onBattleEnd, onStateChang
     const isSelected =
       selection?.mode === 'attack' && selection.lane === lane && selection.slot === slot;
     const isHealTarget = cardTargetMode === 'hero_or_friendly_unit';
-    const effAtk = getUnitEffectiveAtk(unit, laneObj);
+    const effAtk = getUnitEffectiveAtk(unit, laneObj, state);
 
     return `
       <div

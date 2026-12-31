@@ -14,7 +14,9 @@ const SKILL_GLOSSARY = [
   { key: '乾涸', desc: '水道水位為 0 時的狀態，無水流增益；Boss「決堤衝鋒」會依乾涸水道數造成傷害。' },
   { key: '洪流', desc: '水位達到上限 3 級，回合結束時對同水道敵方前排造成 2 點傷害（空渠改打水閘 1 點）。' },
   { key: '不衰減', desc: '此單位在場期間，所在水道於回合結束時不會自動水位 -1。' },
-  { key: '污染', desc: '使該水道的水位效果全部失效，且回合結束時我方在該水道的單位各受 1 點傷害。' }
+  { key: '污染', desc: '使該水道的水位效果全部失效，且回合結束時我方在該水道的單位各受 1 點傷害。' },
+  { key: '截流', desc: '海盜專屬機制：主動降低水道水位以換取水量、抽牌、傷害或搶水令減費。' },
+  { key: '隨機', desc: '效果目標或水道將由系統隨機選取。' }
 ];
 
 const FACTION_NAMES = {
@@ -220,7 +222,9 @@ export function showCardInspectModal(parentEl, cardDef, upgraded = false) {
     ? matchedSkills.length <= 1
       ? loreEntry.full
       : loreEntry.short
-    : `${FACTION_NAMES[cardDef.faction] || '臨汴'}所屬的重要卡牌，善加調度可左右三渠戰局。`;
+    : cardDef.faction === 'pirate'
+      ? '（背景故事待補）'
+      : `${FACTION_NAMES[cardDef.faction] || '臨汴'}所屬的重要卡牌，善加調度可左右三渠戰局。`;
 
   const overlay = document.createElement('div');
   overlay.className = 'overlay inspect-overlay';

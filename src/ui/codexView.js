@@ -33,10 +33,11 @@ export function mountCodexView(
 ) {
   let activeTab = initialTab;
   let showUpgraded = false;
-  const rewardCards = cardCatalog.filter((c) => c.rarity !== 'starter');
-  const unlockedCount = rewardCards.filter((c) => isCardUnlocked(c, unlockProgress)).length;
+  let factionFilter = 'all';
+  const allRewardCards = cardCatalog.filter((c) => c.rarity !== 'starter');
+  const unlockedCount = allRewardCards.filter((c) => isCardUnlocked(c, unlockProgress)).length;
   const collectedSet = new Set(unlockProgress?.collectedCards || []);
-  const collectedCount = rewardCards.filter((c) => collectedSet.has(c.id)).length;
+  const collectedCount = allRewardCards.filter((c) => collectedSet.has(c.id)).length;
 
   const collectedRelicSet = new Set(unlockProgress?.collectedRelics || []);
   const collectedRelicsCount = relicCatalog.filter((r) => collectedRelicSet.has(r.id)).length;
@@ -57,13 +58,17 @@ export function mountCodexView(
   }
 
   function render() {
+    const rewardCards =
+      factionFilter === 'all'
+        ? allRewardCards
+        : allRewardCards.filter((c) => c.faction === factionFilter);
     stageEl.innerHTML = `
       <div class="screen-root codex-root">
         <header class="screen-header">
           <div class="codex-header-left">
             <h2>${
               activeTab === 'cards'
-                ? `卡牌圖鑑（已解鎖 ${unlockedCount} / ${rewardCards.length} ｜ 已收錄 ${collectedCount} / ${rewardCards.length}）`
+                ? `卡牌圖鑑（已解鎖 ${unlockedCount} / ${allRewardCards.length} ｜ 已收錄 ${collectedCount} / ${allRewardCards.length}）`
                 : `遺物圖鑑（已收集 ${collectedRelicsCount} / ${relicCatalog.length}）`
             }</h2>
             <div class="codex-tabs">
@@ -71,7 +76,11 @@ export function mountCodexView(
               <button class="btn ${activeTab === 'relics' ? 'primary' : ''}" id="tab-codex-relics">遺物圖鑑</button>
               ${
                 activeTab === 'cards'
-                  ? `<button class="btn ${showUpgraded ? 'accent-upgrade-toggle' : ''}" id="btn-toggle-codex-upgraded">${showUpgraded ? '✦ 強化後（＋）' : '☆ 切換強化預覽'}</button>`
+                  ? `<button class="btn ${showUpgraded ? 'accent-upgrade-toggle' : ''}" id="btn-toggle-codex-upgraded">${showUpgraded ? '✦ 強化後（＋）' : '☆ 切換強化預覽'}</button>
+                     <button class="btn ${factionFilter === 'all' ? 'primary' : ''}" data-codex-faction="all">全部</button>
+                     <button class="btn ${factionFilter === 'purifier' ? 'primary' : ''}" data-codex-faction="purifier">淨水師</button>
+                     <button class="btn ${factionFilter === 'pirate' ? 'primary' : ''}" data-codex-faction="pirate">海盜</button>
+                     <button class="btn ${factionFilter === 'neutral' ? 'primary' : ''}" data-codex-faction="neutral">中立</button>`
                   : ''
               }
             </div>
@@ -160,6 +169,12 @@ export function mountCodexView(
     stageEl.querySelector('#btn-toggle-codex-upgraded')?.addEventListener('click', () => {
       showUpgraded = !showUpgraded;
       render();
+    });
+    stageEl.querySelectorAll('[data-codex-faction]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        factionFilter = btn.dataset.codexFaction;
+        render();
+      });
     });
     stageEl.querySelector('#btn-codex-back').addEventListener('click', onBack);
   }

@@ -30,9 +30,11 @@ export function generateShopInventory(runState, cardCatalog, relicCatalog, unloc
       .map((c) => c.id)
   );
 
+  const runFaction = runState.faction || 'purifier';
   const pool = cardCatalog.filter(
     (c) =>
       c.rarity !== 'starter' &&
+      (c.faction === runFaction || c.faction === 'neutral') &&
       isCardUnlocked(c, unlockProgress) &&
       !(c.rarity === 'epic' && ownedEpics.has(c.id))
   );

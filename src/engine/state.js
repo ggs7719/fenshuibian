@@ -24,12 +24,16 @@ export function createBattle({
   encounter,
   cardCatalog,
   enemyCatalog,
-  heroHp = 20,
-  heroMaxHp = 20,
+  faction = 'purifier',
+  heroHp,
+  heroMaxHp,
   relics = [],
   isEliteOrBoss = false,
   bonusStartWater = 0
 }) {
+  const defaultMaxHp = faction === 'pirate' ? 22 : 20;
+  const resolvedMaxHp = heroMaxHp ?? defaultMaxHp;
+  const resolvedHp = heroHp ?? resolvedMaxHp;
   const cardMap = new Map(cardCatalog.map((c) => [c.id, c]));
   const enemyMap = new Map(enemyCatalog.map((e) => [e.id, e]));
 
@@ -93,6 +97,7 @@ export function createBattle({
     result: null,
     pendingDiscard: 0,
     freeDivertsLeft: 0,
+    freeInterceptLeft: 0,
     cardCostModifier: 0,
     nextTurnCostModifier: 0,
     usedCompassThisBattle: false,
@@ -100,9 +105,11 @@ export function createBattle({
     relics: [...relics],
     enemyCatalog,
     hero: {
-      name: '沈清',
-      hp: heroHp,
-      maxHp: heroMaxHp,
+      faction,
+      name: faction === 'pirate' ? '水上漂・江小魚' : '沈清',
+      skillName: faction === 'pirate' ? '截流' : '淨渠',
+      hp: resolvedHp,
+      maxHp: resolvedMaxHp,
       skillUsedThisTurn: false
     },
     enemyCore: {

@@ -55,6 +55,7 @@ function endPlayerTurn(state, events) {
   state.phase = 'player';
   state.hero.skillUsedThisTurn = false;
   state.freeDivertsLeft = 0;
+  state.freeInterceptLeft = 0;
   state.cardCostModifier = state.nextTurnCostModifier || 0;
   state.nextTurnCostModifier = 0;
 
@@ -64,6 +65,7 @@ function endPlayerTurn(state, events) {
       if (!unit) continue;
       unit.summonedThisTurn = false;
       unit.hasAttacked = false;
+      unit.extraAttackUsed = false;
       unit.tempAtkBonus = 0;
       unit.tempHaste = false;
     }

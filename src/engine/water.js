@@ -14,6 +14,9 @@ export function hasRelic(state, relicId) {
 }
 
 export function getHeroSkillCost(state) {
+  if (state.hero?.faction === 'pirate' && (state.freeInterceptLeft || 0) > 0) {
+    return 0;
+  }
   return hasRelic(state, 'lotus_lamp') ? Math.max(1, HERO_SKILL_COST - 1) : HERO_SKILL_COST;
 }
 
@@ -102,6 +105,15 @@ export function damageUnit(state, side, lane, slot, amount, events, source = 'co
         if (eff.trigger === 'deathrattle' && eff.type === 'gain_water') {
           state.water += eff.value;
           events.push({ type: 'WATER_GAINED', amount: eff.value, source: 'reservoir_keyword' });
+        } else if (eff.trigger === 'deathrattle' && eff.type === 'damage_front_enemy') {
+          const frontSlot = laneObj.enemySlots.downstream
+            ? 'downstream'
+            : laneObj.enemySlots.upstream
+              ? 'upstream'
+              : null;
+          if (frontSlot) {
+            damageUnit(state, 'enemy', lane, frontSlot, eff.value, events, 'deathrattle');
+          }
         }
       }
     }

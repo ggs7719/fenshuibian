@@ -1,18 +1,22 @@
 import { executeEffects, triggerOnCleanseUnits } from './effects.js';
 import {
   LANES,
+  adjustWaterLevel,
   cleanseLane,
   damageEnemyCore,
   damageUnit,
   getHeroSkillCost
 } from './water.js';
 
-export function getUnitEffectiveAtk(unit, laneState) {
+export function getUnitEffectiveAtk(unit, laneState, state = null) {
   let atk = unit.atk + (unit.tempAtkBonus || 0);
   if (!laneState.polluted && laneState.waterLevel >= 2) {
     atk += 1; // 暢流
     for (const eff of unit.effects || []) {
       if (eff.trigger === 'flowing' && eff.type === 'buff_atk') {
+        atk += eff.value;
+      }
+      if (laneState.waterLevel === 3 && eff.trigger === 'flooding' && eff.type === 'buff_atk') {
         atk += eff.value;
       }
     }
@@ -24,6 +28,20 @@ export function getUnitEffectiveAtk(unit, laneState) {
       }
     }
   }
+  // 刀旗手: 其他速攻單位攻擊 +1
+  if (state && (unit.keywords || []).includes('速攻')) {
+    for (const l of LANES) {
+      for (const s of ['downstream', 'upstream']) {
+        const ally = state.lanes[l]?.playerSlots[s];
+        if (!ally || ally.instanceId === unit.instanceId) continue;
+        for (const eff of ally.effects || []) {
+          if (eff.trigger === 'aura' && eff.type === 'buff_other_haste_atk') {
+            atk += eff.value;
+          }
+        }
+      }
+    }
+  }
   return atk;
 }
 
@@ -32,6 +50,17 @@ export function hasUnitHaste(unit, laneState) {
   if (unit.tempHaste || (unit.keywords || []).includes('速攻')) return true;
   if (laneState && !laneState.polluted && laneState.waterLevel >= 2) {
     if ((unit.effects || []).some((e) => e.trigger === 'flowing' && e.type === 'grant_haste')) {
+      return true;
+    }
+    if (
+      laneState.waterLevel === 3 &&
+      (unit.effects || []).some((e) => e.trigger === 'flooding' && e.type === 'grant_haste')
+    ) {
+      return true;
+    }
+  }
+  if (laneState && laneState.waterLevel === 0) {
+    if ((unit.effects || []).some((e) => e.trigger === 'dry' && e.type === 'grant_haste')) {
       return true;
     }
   }
@@ -129,7 +158,7 @@ export function performAttack(state, attackerLane, attackerSlot, target, events)
   });
   if (!isLegal) throw new Error('Illegal attack target');
 
-  const atk = getUnitEffectiveAtk(attacker, laneObj);
+  const atk = getUnitEffectiveAtk(attacker, laneObj, state);
   attacker.hasAttacked = true;
 
   events.push({
@@ -144,7 +173,22 @@ export function performAttack(state, attackerLane, attackerSlot, target, events)
   if (target.type === 'enemy_core') {
     damageEnemyCore(state, atk, events, 'unit_attack');
   } else {
-    damageUnit(state, 'enemy', target.lane, target.slot, atk, events, 'unit_attack');
+    const killed = damageUnit(state, 'enemy', target.lane, target.slot, atk, events, 'unit_attack');
+    if (
+      killed &&
+      !state.result &&
+      !attacker.extraAttackUsed &&
+      (attacker.effects || []).some((e) => e.trigger === 'on_kill' && e.type === 'refresh_attack')
+    ) {
+      attacker.hasAttacked = false;
+      attacker.extraAttackUsed = true;
+      events.push({
+        type: 'EXTRA_ATTACK_GRANTED',
+        lane: attackerLane,
+        slot: attackerSlot,
+        unitId: attacker.instanceId
+      });
+    }
   }
 }
 
@@ -288,6 +332,14 @@ function validateSpellTarget(state, effects, target) {
       ) {
         throw new Error('Spell requires an existing enemy unit target');
       }
+      if (eff.type === 'move_enemy_adjacent') {
+        const idx = LANES.indexOf(target.lane);
+        const adj = [LANES[idx - 1], LANES[idx + 1]].filter(Boolean);
+        const hasEmpty = adj.some((l) => !state.lanes[l].enemySlots[target.slot]);
+        if (!hasEmpty) {
+          throw new Error('相鄰水道相同位置皆已被佔據');
+        }
+      }
     } else if (eff.target === 'hero_or_friendly_unit') {
       if (target?.type === 'hero') continue;
       if (
@@ -308,6 +360,22 @@ export function useHeroSkill(state, lane, events) {
   const cost = getHeroSkillCost(state);
   if (state.water < cost) throw new Error('Not enough water for hero skill');
   if (!LANES.includes(lane)) throw new Error(`Invalid lane: ${lane}`);
+
+  if (state.hero?.faction === 'pirate') {
+    if ((state.freeInterceptLeft || 0) > 0 && cost === 0) {
+      state.freeInterceptLeft -= 1;
+    } else {
+      state.water -= cost;
+    }
+    state.hero.skillUsedThisTurn = true;
+    events.push({ type: 'HERO_SKILL_USED', lane, cost });
+    const prevLevel = state.lanes[lane].waterLevel;
+    adjustWaterLevel(state, lane, -1, events);
+    if (prevLevel > 0 && state.lanes[lane].waterLevel === 0) {
+      damageEnemyCore(state, 1, events, 'hero_skill');
+    }
+    return;
+  }
 
   state.water -= cost;
   state.hero.skillUsedThisTurn = true;
